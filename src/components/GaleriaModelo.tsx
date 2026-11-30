@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Visor3D from "./Visor3D";
+import VisorCasa from "./VisorCasa";
 import { movimientoReducido } from "@/lib/movimiento";
 
 // Proporción 4:3 en el celular y 500 px como máximo en pantallas grandes.
@@ -57,7 +57,8 @@ export default function GaleriaModelo({ idModelo, titulo, modelo3dUrl, imagenes 
             )}
 
             {vista === '3d' && modelo3dUrl ? (
-                <Visor3D idModelo={idModelo} modeloUrl={modelo3dUrl} titulo={titulo} altura={ALTO} />
+                // VisorCasa y no Visor3D: la RA de model-viewer deja la casa afuera, esta pone a la persona en la entrada.
+                <VisorCasa idModelo={idModelo} modeloUrl={modelo3dUrl} titulo={titulo} altura={ALTO} />
             ) : (
                 <>
                     <div className="relative">
