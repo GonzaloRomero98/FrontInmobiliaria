@@ -10,6 +10,8 @@ import { useForm } from "react-hook-form";
 import z from "zod"
 import Cookies from "js-cookie";
 import { isAxiosError } from "axios";
+import Link from "next/link";
+import { esRol, INICIO_POR_ROL } from "@/lib/roles";
 
 const esquemaLogin = z.object({
     correo:z.string().email('Los datos no son válidos'),
@@ -37,16 +39,15 @@ export default function Login(){
                 // El token ya lo dejó la API en una cookie HttpOnly. Esta cookie solo se usa para saber qué menú mostrar.
                 Cookies.set('rol_usuario', respuesta.usuario.rol, OPCIONES_COOKIE_SESION);
                 
-                if(respuesta.usuario.rol === 'ADMIN'){
-                    router.push('/admin');
-                }else{
-                    router.push('/secretario');
-                }
+                router.push(esRol(respuesta.usuario.rol) ? INICIO_POR_ROL[respuesta.usuario.rol] : '/');
             }catch(error){
                 console.error('Error de login:', error);
                 const status = isAxiosError(error) ? error.response?.status : undefined;
+                // 403: contraseña correcta pero correo sin confirmar (cuentas de propietario).
                 // Sin respuesta o con un error 5xx el problema es del servidor y no de los datos ingresados.
-                setError(status === 429
+                setError(status === 403
+                    ? 'Confirma tu correo antes de entrar: abre el enlace que te enviamos al registrarte.'
+                    : status === 429
                     ? 'Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo.'
                     : status === undefined || status >= 500
                         ? 'No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo en unos momentos.'
@@ -86,6 +87,9 @@ export default function Login(){
                     {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
                     <button type="submit" disabled={isSubmitting} className={`${BOTON_PRIMARIO} min-h-12 px-5`}>{isSubmitting ? 'Entrando…' : 'Iniciar sesión'}</button>
                 </form>
+                <p className="mt-8 text-sm text-gray-700">
+                    ¿Tienes una casa para arrendar? <Link href="/registro" className="font-medium text-marca underline">Crea tu cuenta de propietario</Link>
+                </p>
             </main>
         )
 }
