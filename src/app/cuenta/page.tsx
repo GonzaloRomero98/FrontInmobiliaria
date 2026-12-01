@@ -5,12 +5,12 @@ import { CAMPO_PANEL, NORMAL, PANEL_PAGINA, PANEL_PRIMARIO, PANEL_SECUNDARIO, SU
 import { CargandoLista } from "@/components/panel/Tablero";
 import { obtenerUrlSubida, subirArchivo } from "@/services/s3.service";
 import { actualizarMiPerfil, cambiarMiContrasena, getMiPerfil, Usuario } from "@/services/usuario.service";
+import { NOMBRE_ROL } from "@/lib/roles";
 import { isAxiosError } from "axios";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FOTO_BYTES = 2 * 1024 * 1024;
-const NOMBRE_ROL = {ADMIN: 'Administrador', SECRETARIO: 'Secretario'} as const;
 const ESTILO_TARJETA = `${SUPERFICIE} p-6 flex flex-col gap-4`;
 const ESTILO_BOTON = `${PANEL_PRIMARIO} ${NORMAL}`;
 

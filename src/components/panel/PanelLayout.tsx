@@ -10,35 +10,38 @@ import BotonDesconectar from "@/components/BotonDesconectar";
 import { NOMBRE_SITIO } from "@/lib/sitio";
 import { EVENTO_PERFIL_ACTUALIZADO, getMiPerfil, Usuario } from "@/services/usuario.service";
 import { EVENTO_SOLICITUDES_ACTUALIZADAS, getResumenSolicitudes } from "@/services/solicitud.service";
+import { esRol, INICIO_POR_ROL, Rol } from "@/lib/roles";
 
 const PanelContext = createContext<{ perfil: Usuario | null }>({ perfil: null });
 export const usePanel = () => useContext(PanelContext);
 
-interface Item { href: string; etiqueta: string; icono: LucideIcon; soloAdmin?: boolean; soloSecretario?: boolean; insignia?: boolean; exacto?: boolean }
+interface Item { href: string; etiqueta: string; icono: LucideIcon; roles: Rol[]; insignia?: boolean; exacto?: boolean }
+const PERSONAL: Rol[] = ['ADMIN', 'SECRETARIO'];
 const GRUPOS: { titulo: string | null; items: Item[] }[] = [
     { titulo: null, items: [
-        { href: '/admin', etiqueta: 'Inicio', icono: LayoutDashboard, soloAdmin: true, exacto: true },
-        { href: '/secretario', etiqueta: 'Inicio', icono: LayoutDashboard, soloSecretario: true, exacto: true },
+        { href: '/admin', etiqueta: 'Inicio', icono: LayoutDashboard, roles: ['ADMIN'], exacto: true },
+        { href: '/secretario', etiqueta: 'Inicio', icono: LayoutDashboard, roles: ['SECRETARIO'], exacto: true },
+        { href: '/propietario', etiqueta: 'Inicio', icono: LayoutDashboard, roles: ['PROPIETARIO'], exacto: true },
     ] },
-    { titulo: 'Ventas', items: [{ href: '/secretario/solicitudes', etiqueta: 'Solicitudes', icono: MessageSquare, insignia: true }] },
+    { titulo: 'Ventas', items: [{ href: '/secretario/solicitudes', etiqueta: 'Solicitudes', icono: MessageSquare, roles: PERSONAL, insignia: true }] },
     { titulo: 'Catálogo', items: [
-        { href: '/admin/proyectos', etiqueta: 'Proyectos', icono: Building2, soloAdmin: true },
-        { href: '/admin/modelosCasa', etiqueta: 'Modelos', icono: House, soloAdmin: true },
-        { href: '/admin/caracteristicas', etiqueta: 'Características', icono: ListChecks, soloAdmin: true },
+        { href: '/admin/proyectos', etiqueta: 'Proyectos', icono: Building2, roles: ['ADMIN'] },
+        { href: '/admin/modelosCasa', etiqueta: 'Modelos', icono: House, roles: ['ADMIN'] },
+        { href: '/admin/caracteristicas', etiqueta: 'Características', icono: ListChecks, roles: ['ADMIN'] },
     ] },
     { titulo: 'Administración', items: [
-        { href: '/admin/usuarios', etiqueta: 'Usuarios', icono: Users, soloAdmin: true },
-        { href: '/admin/auditoria', etiqueta: 'Auditoría', icono: ShieldCheck, soloAdmin: true },
+        { href: '/admin/usuarios', etiqueta: 'Usuarios', icono: Users, roles: ['ADMIN'] },
+        { href: '/admin/auditoria', etiqueta: 'Auditoría', icono: ShieldCheck, roles: ['ADMIN'] },
     ] },
 ];
 
-function Navegacion({ esAdmin, pendientes, perfil, ruta }: { esAdmin: boolean; pendientes: number | null; perfil: Usuario | null; ruta: string }) {
+function Navegacion({ rol, pendientes, perfil, ruta }: { rol: Rol | null; pendientes: number | null; perfil: Usuario | null; ruta: string }) {
     const grupos = GRUPOS
-        .map((g) => ({ ...g, items: g.items.filter((i) => esAdmin ? !i.soloSecretario : !i.soloAdmin) }))
+        .map((g) => ({ ...g, items: g.items.filter((i) => rol !== null && i.roles.includes(rol)) }))
         .filter((g) => g.items.length > 0);
     return (
         <>
-            <Link href={esAdmin ? '/admin' : '/secretario'} className="block bg-white rounded-xl px-3 py-2.5 mb-5">
+            <Link href={rol ? INICIO_POR_ROL[rol] : '/'} className="block bg-white rounded-xl px-3 py-2.5 mb-5">
                 <Image src="/logo-inmocap.png" alt={NOMBRE_SITIO} width={562} height={144} className="h-8 w-auto" loading="eager" />
             </Link>
             <nav aria-label="Secciones del panel" className="flex flex-col">
@@ -85,7 +88,9 @@ function Navegacion({ esAdmin, pendientes, perfil, ruta }: { esAdmin: boolean; p
 // El rol viene del servidor para que no aparezca primero el menú equivocado.
 export default function PanelLayout({ rol, children }: { rol: string | undefined; children: ReactNode }) {
     const ruta = usePathname();
-    const esAdmin = rol === 'ADMIN';
+    const rolPanel = esRol(rol) ? rol : null;
+    // Solo el personal ve solicitudes; al propietario no se le piden.
+    const esPersonal = rolPanel !== null && PERSONAL.includes(rolPanel);
     const [perfil, setPerfil] = useState<Usuario | null>(null);
     const [pendientes, setPendientes] = useState<number | null>(null);
     const [menuAbierto, setMenuAbierto] = useState(false);
@@ -101,11 +106,12 @@ export default function PanelLayout({ rol, children }: { rol: string | undefined
     }, []);
 
     useEffect(() => {
+        if (!esPersonal) return;
         const cargar = () => { getResumenSolicitudes().then((r) => setPendientes(r.pendientes)).catch(() => {}); };
         cargar();
         window.addEventListener(EVENTO_SOLICITUDES_ACTUALIZADAS, cargar);
         return () => window.removeEventListener(EVENTO_SOLICITUDES_ACTUALIZADAS, cargar);
-    }, [ruta]);
+    }, [ruta, esPersonal]);
 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- el menú móvil se cierra al cambiar de página
     useEffect(() => { setMenuAbierto(false); }, [ruta]);
@@ -131,7 +137,7 @@ export default function PanelLayout({ rol, children }: { rol: string | undefined
         return () => document.removeEventListener('keydown', alTecla);
     }, [menuAbierto]);
 
-    const navegacion = <Navegacion esAdmin={esAdmin} pendientes={pendientes} perfil={perfil} ruta={ruta} />;
+    const navegacion = <Navegacion rol={rolPanel} pendientes={pendientes} perfil={perfil} ruta={ruta} />;
 
     return (
         <PanelContext.Provider value={{ perfil }}>
@@ -141,7 +147,7 @@ export default function PanelLayout({ rol, children }: { rol: string | undefined
                 </aside>
 
                 <div className="lg:hidden print:hidden sticky top-0 z-40 flex items-center justify-between gap-3 bg-marca px-4 h-14">
-                    <Link href={esAdmin ? '/admin' : '/secretario'} className="bg-white rounded-lg px-2 py-1.5">
+                    <Link href={rolPanel ? INICIO_POR_ROL[rolPanel] : '/'} className="bg-white rounded-lg px-2 py-1.5">
                         <Image src="/logo-inmocap.png" alt={NOMBRE_SITIO} width={562} height={144} className="h-6 w-auto" />
                     </Link>
                     <button ref={botonMenu} type="button" onClick={() => setMenuAbierto(true)} aria-expanded={menuAbierto} aria-controls="menu-panel"
