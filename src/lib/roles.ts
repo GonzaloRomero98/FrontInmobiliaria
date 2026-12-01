@@ -9,7 +9,7 @@ export const INICIO_POR_ROL: Record<Rol, string> = {
 
 export const NOMBRE_ROL: Record<Rol, string> = {
     ADMIN: 'Administrador',
-    SECRETARIO: 'Secretario',
+    SECRETARIO: 'Ejecutivo de ventas',
     PROPIETARIO: 'Propietario',
 };
 

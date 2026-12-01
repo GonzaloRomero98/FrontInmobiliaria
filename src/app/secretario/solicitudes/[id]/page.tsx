@@ -11,12 +11,16 @@ import { cambiarEstadoReserva, crearReserva } from "@/services/reserva.service";
 import { Reserva } from "@/types/reserva";
 import { mensajeError } from "@/lib/errores";
 import {
-    actualizarVisita, agregarNota, corregirDatosSolicitud, DatosContacto, eliminarDatosPersona, EVENTO_SOLICITUDES_ACTUALIZADAS,
-    FichaSolicitud, getSolicitud, marcarContactado,
+    actualizarVisita, agendarContacto, agregarNota, corregirDatosSolicitud, DatosContacto, descartarSolicitud, eliminarDatosPersona,
+    EVENTO_SOLICITUDES_ACTUALIZADAS, FichaSolicitud, getSolicitud, marcarContactado, reactivarSolicitud,
 } from "@/services/solicitud.service";
-import { CLAVE_ULTIMA_BANDEJA, COLOR_VISITA, ETIQUETA_ORIGEN, ETIQUETA_VISITA, folioCotizacion, visitaAbierta as estaAbierta } from "@/types/solicitud";
+import {
+    CLAVE_ULTIMA_BANDEJA, COLOR_VISITA, ETIQUETA_ETAPA, ETIQUETA_MOTIVO, ETIQUETA_ORIGEN, ETIQUETA_VISITA, folioCotizacion, MotivoDescarte,
+    textoMotivo, TONO_ETAPA, visitaAbierta as estaAbierta,
+} from "@/types/solicitud";
 import SelectorVisita, { visitaCompleta } from "@/components/SelectorVisita";
-import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, PANEL_SECUNDARIO, PANEL_PELIGRO, COMPACTO, PILDORA, TONO, CAMPO_PANEL } from "@/lib/estilos";
+import { diaChile, sumarDias, textoProximoContacto } from "@/lib/horarioSala";
+import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, PANEL_SECUNDARIO, PANEL_PELIGRO, PANEL_EXITO, COMPACTO, PILDORA, TONO, CAMPO_PANEL } from "@/lib/estilos";
 
 function Seccion({ titulo, accion, children }: { titulo: string; accion?: ReactNode; children: ReactNode }) {
     return (
@@ -59,6 +63,8 @@ export default function FichaCliente() {
     const cargar = useCallback(() =>
         getSolicitud(id).then((f) => { setFicha(f); setAhora(Date.now()); }).catch(() => setError('No se pudo cargar la solicitud')), [id]);
     useEffect(() => { cargar(); }, [cargar]);
+
+    const alCambiar = () => { cargar(); window.dispatchEvent(new Event(EVENTO_SOLICITUDES_ACTUALIZADAS)); };
 
     // Ejecuta la acción, recarga la ficha y avisa al menú, porque el contador de pendientes puede cambiar.
     async function hacer(accion: () => Promise<unknown>, porDefecto: string) {
@@ -142,8 +148,8 @@ export default function FichaCliente() {
                 <Link href={volver} className="text-sm text-gray-500 hover:underline">← Solicitudes</Link>
                 <div className="flex flex-wrap items-center gap-3 mt-1">
                     <h1 className="text-2xl font-bold">{ficha.nombre} {ficha.apellido}</h1>
-                    <span className={`${PILDORA} ${ficha.contactado ? TONO.exito : TONO.aviso}`}>
-                        {ficha.contactado ? 'Contactado' : 'Pendiente'}
+                    <span className={`${PILDORA} ${TONO_ETAPA[ficha.etapa]}`}>
+                        <span className="sr-only">Etapa: </span>{ETIQUETA_ETAPA[ficha.etapa]}
                     </span>
                     {reserva && <span className={`${PILDORA} ${TONO.neutro}`}>
                         {reserva.estado === 'VENDIDA' ? 'Vendida' : 'Reservada'}{reserva.lote && ` · ${reserva.lote}`}
@@ -153,6 +159,8 @@ export default function FichaCliente() {
                     {modelo.proyecto.nombre} — {modelo.nombreModelo} · Llegó por {ETIQUETA_ORIGEN[ficha.origen].toLowerCase()} el {formatearFechaHora(ficha.creadoEn)}
                 </p>
             </div>
+
+            <SeccionProximoContacto ficha={ficha} ahora={ahora} ocupado={ocupado} reservada={!!reserva} hacer={hacer} alCambiar={alCambiar} />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <Seccion titulo="Contacto" accion={datos === null && (
@@ -296,7 +304,7 @@ export default function FichaCliente() {
                 )}
             </Seccion>
 
-            <SeccionReserva idSolicitud={id} reserva={reserva} alCambiar={() => { cargar(); window.dispatchEvent(new Event(EVENTO_SOLICITUDES_ACTUALIZADAS)); }} />
+            <SeccionReserva idSolicitud={id} reserva={reserva} descartada={!!ficha.descartadoEn} alCambiar={alCambiar} />
 
             {esAdmin && (
                 <Seccion titulo="Datos personales">
@@ -316,7 +324,104 @@ export default function FichaCliente() {
     );
 }
 
-function SeccionReserva({ idSolicitud, reserva, alCambiar }: { idSolicitud: string; reserva?: Reserva; alCambiar: () => void }) {
+const MOTIVOS = Object.entries(ETIQUETA_MOTIVO) as [MotivoDescarte, string][];
+
+// Próximo contacto y descarte. Una descartada muestra su motivo y se puede reactivar; no se le agenda contacto.
+function SeccionProximoContacto({ ficha, ahora, ocupado, reservada, hacer, alCambiar }: {
+    ficha: FichaSolicitud; ahora: number; ocupado: boolean; reservada: boolean;
+    hacer: (accion: () => Promise<unknown>, porDefecto: string) => Promise<boolean>; alCambiar: () => void;
+}) {
+    const [fecha, setFecha] = useState(ficha.proximoContacto ?? '');
+    const hoy = diaChile(new Date(ahora));
+    const contacto = ficha.proximoContacto ? textoProximoContacto(ficha.proximoContacto, ahora) : null;
+
+    async function guardar(e: FormEvent) {
+        e.preventDefault();
+        await hacer(() => agendarContacto(ficha.id, fecha), 'No se pudo guardar el próximo contacto');
+    }
+
+    async function quitar() {
+        if (await hacer(() => agendarContacto(ficha.id, null), 'No se pudo quitar el próximo contacto')) setFecha('');
+    }
+
+    async function descartar() {
+        await confirmar({
+            titulo: 'Descartar la solicitud',
+            mensaje: (
+                // El texto de "Otro" solo se muestra si ese motivo está elegido.
+                <div className="group flex flex-col gap-3">
+                    <p>Sale de la bandeja de pendientes. Puedes reactivarla después.</p>
+                    <fieldset className="flex flex-col gap-1">
+                        <legend className="font-medium text-gray-900 mb-1">Motivo</legend>
+                        {MOTIVOS.map(([valor, etiqueta], i) => (
+                            <label key={valor} className="flex items-center gap-2 min-h-11 md:min-h-8">
+                                <input type="radio" name="motivo" value={valor} required={i === 0} className="w-4 h-4" />
+                                {etiqueta}
+                            </label>
+                        ))}
+                    </fieldset>
+                    <label className="hidden group-has-[input[value=OTRO]:checked]:flex flex-col gap-1 font-medium text-gray-900">
+                        ¿Cuál fue el motivo?
+                        <input name="detalle" maxLength={200} className={CAMPO_PANEL} />
+                    </label>
+                </div>
+            ),
+            boton: 'Descartar',
+            peligroso: true,
+            accion: async (_valor, datos) => {
+                const motivo = datos.get('motivo') as MotivoDescarte;
+                const detalle = String(datos.get('detalle') ?? '').trim();
+                if (motivo === 'OTRO' && !detalle) return 'Escribe el motivo del descarte.';
+                try {
+                    await descartarSolicitud(ficha.id, motivo, detalle);
+                } catch (err) {
+                    return mensajeError(err, 'No se pudo descartar la solicitud');
+                }
+                setFecha('');
+                alCambiar();
+            },
+        });
+    }
+
+    if (ficha.descartadoEn && ficha.motivoDescarte) {
+        return (
+            <Seccion titulo="Solicitud descartada" accion={
+                <button type="button" disabled={ocupado} onClick={() => hacer(() => reactivarSolicitud(ficha.id), 'No se pudo reactivar la solicitud')}
+                    className={`${PANEL_EXITO} ${COMPACTO}`}>
+                    Reactivar
+                </button>
+            }>
+                <p className="text-sm">
+                    <span className="font-medium">{textoMotivo(ficha.motivoDescarte, ficha.motivoDescarteDetalle)}</span>
+                    <span className="text-gray-600"> · el {formatearFechaHora(ficha.descartadoEn)}</span>
+                </p>
+            </Seccion>
+        );
+    }
+
+    return (
+        <Seccion titulo="Próximo contacto" accion={!reservada && (
+            <button type="button" disabled={ocupado} onClick={descartar} className={`${PANEL_PELIGRO} ${COMPACTO}`}>Descartar</button>
+        )}>
+            <form onSubmit={guardar} className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-1 text-sm">
+                    Día para volver a llamar
+                    <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required
+                        min={hoy} max={sumarDias(hoy, 180)} className={CAMPO_PANEL} />
+                </label>
+                <button type="submit" disabled={ocupado || !fecha || fecha === ficha.proximoContacto} className={`${PANEL_PRIMARIO} ${COMPACTO}`}>Guardar</button>
+                {ficha.proximoContacto && (
+                    <button type="button" disabled={ocupado} onClick={quitar} className={boton}>Quitar</button>
+                )}
+            </form>
+            {contacto && (
+                <p className={`text-sm ${contacto.atrasado ? 'font-semibold text-amber-800' : 'text-gray-600'}`}>{contacto.texto}</p>
+            )}
+        </Seccion>
+    );
+}
+
+function SeccionReserva({ idSolicitud, reserva, descartada, alCambiar }: { idSolicitud: string; reserva?: Reserva; descartada: boolean; alCambiar: () => void }) {
     const [abierto, setAbierto] = useState(false);
     const [rut, setRut] = useState('');
     const [lote, setLote] = useState('');
@@ -364,7 +469,7 @@ function SeccionReserva({ idSolicitud, reserva, alCambiar }: { idSolicitud: stri
     }
 
     return (
-        <Seccion titulo="Reserva" accion={!reserva && !abierto && (
+        <Seccion titulo="Reserva" accion={!reserva && !abierto && !descartada && (
             <button type="button" onClick={() => { setAbierto(true); setRut(''); setLote(''); setErrorRut(null); setErrorReserva(null); }} className={boton}>
                 Reservar
             </button>
@@ -406,7 +511,9 @@ function SeccionReserva({ idSolicitud, reserva, alCambiar }: { idSolicitud: stri
                     {errorReserva && <p role="alert" className="basis-full text-red-700 text-sm">{errorReserva}</p>}
                 </form>
             ) : (
-                <p className="text-sm text-gray-600">Sin reserva. Al reservar se descuenta una unidad del modelo.</p>
+                <p className="text-sm text-gray-600">
+                    {descartada ? 'Sin reserva. Para reservar, primero reactiva la solicitud.' : 'Sin reserva. Al reservar se descuenta una unidad del modelo.'}
+                </p>
             )}
         </Seccion>
     );

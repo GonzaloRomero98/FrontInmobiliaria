@@ -1,6 +1,7 @@
 'use client'
 
-import { Check, Clock, FileText, MessageCircle } from "lucide-react";
+import { Check, Clock, FileText, MessageCircle, Phone, TriangleAlert } from "lucide-react";
+import { textoProximoContacto } from "@/lib/horarioSala";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePanel } from "@/components/panel/PanelLayout";
@@ -50,6 +51,31 @@ function PorContactar({ solicitudes, ahora, alMarcar }: { solicitudes: Seguimien
                                 <Check className="w-4 h-4" aria-hidden />Contactado
                             </button>
                         </div>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+// Próximo contacto de hoy o atrasado; las atrasadas llevan ícono y texto además del color.
+function ParaLlamar({ solicitudes, ahora }: { solicitudes: Seguimiento['paraLlamar']['solicitudes']; ahora: number }) {
+    if (solicitudes.length === 0) return <p className="text-sm text-gray-600">No tienes llamadas agendadas para hoy.</p>;
+    return (
+        <ul className="divide-y divide-gray-100">
+            {solicitudes.map((s) => {
+                const { texto, atrasado } = textoProximoContacto(s.proximoContacto, ahora);
+                return (
+                    <li key={s.id} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 py-3 first:pt-0 last:pb-0">
+                        <div className="min-w-0 sm:flex-1">
+                            <Link href={`/secretario/solicitudes/${s.id}`} className="block font-semibold text-marca truncate hover:underline">
+                                {s.nombre} {s.apellido}
+                            </Link>
+                            <p className="text-sm text-gray-600 truncate">{[s.modelo, s.proyecto].filter(Boolean).join(' · ')}</p>
+                        </div>
+                        <span className={atrasado ? `${PILDORA} ${TONO.aviso}` : 'inline-flex items-center gap-1 whitespace-nowrap text-xs text-gray-700'}>
+                            {atrasado ? <TriangleAlert className="w-3.5 h-3.5" aria-hidden /> : <Phone className="w-3.5 h-3.5" aria-hidden />}{texto}
+                        </span>
                     </li>
                 );
             })}
@@ -130,6 +156,14 @@ export default function InicioSecretaria() {
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr] items-start">
                         <div className="flex flex-col gap-4">
+                            <Tarjeta titulo="Para llamar hoy" extra={datos.paraLlamar.total > 0 && (
+                                <span className="text-sm text-gray-600 tabular-nums">{datos.paraLlamar.total === 1 ? '1 en total' : `${numero(datos.paraLlamar.total)} en total`}</span>
+                            )}>
+                                <ParaLlamar solicitudes={datos.paraLlamar.solicitudes} ahora={ahora} />
+                                {datos.paraLlamar.total > datos.paraLlamar.solicitudes.length && (
+                                    <p className="text-sm text-gray-600 mt-3">y {numero(datos.paraLlamar.total - datos.paraLlamar.solicitudes.length)} más</p>
+                                )}
+                            </Tarjeta>
                             <Tarjeta titulo="Por contactar primero" enlace={datos.solicitudes.pendientes > datos.solicitudes.porContactar.length ? { href: BANDEJA, texto: `Ver las ${numero(datos.solicitudes.pendientes)}` } : undefined}>
                                 <PorContactar solicitudes={datos.solicitudes.porContactar} ahora={ahora} alMarcar={alMarcar} />
                             </Tarjeta>
