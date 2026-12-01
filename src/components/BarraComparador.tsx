@@ -8,7 +8,7 @@ export default function BarraComparador() {
     const { ids, reemplazar } = useComparador();
     const ruta = usePathname();
 
-    if (ids.length === 0 || ruta.startsWith('/comparar') || ruta.startsWith('/admin') || ruta.startsWith('/secretario')) {
+    if (ids.length === 0 || ruta.startsWith('/comparar') || ruta.startsWith('/admin') || ruta.startsWith('/secretario') || ruta.startsWith('/propietario')) {
         return null;
     }
 

@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
+import type { Rol } from "@/lib/roles";
 
-export type Rol = 'ADMIN'|'SECRETARIO';
+export type { Rol };
 
 export interface Usuario{
     id:string;
@@ -9,6 +10,8 @@ export interface Usuario{
     activo:boolean;
     creadoEn:string;
     fotoUrl:string | null;
+    // null solo en cuentas de propietario que aún no confirman su correo.
+    correoConfirmadoEn:string | null;
     rol:{id:number; nombre:Rol};
 }
 
@@ -30,7 +33,8 @@ export async function getUsuarios():Promise<Usuario[]>{
     return data;
 }
 
-export async function crearUsuario(usuario:{correo:string; nombre:string; contrasena:string; rol:Rol}):Promise<Usuario>{
+// Los propietarios se registran solos; el admin solo crea cuentas del personal.
+export async function crearUsuario(usuario:{correo:string; nombre:string; contrasena:string; rol:Exclude<Rol, 'PROPIETARIO'>}):Promise<Usuario>{
     const {data} = await api.post('/usuarios', usuario);
     return data;
 }

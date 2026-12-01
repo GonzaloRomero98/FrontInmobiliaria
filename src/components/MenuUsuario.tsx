@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import AvatarUsuario from "@/components/AvatarUsuario";
 import BotonDesconectar from "@/components/BotonDesconectar";
 import { EVENTO_PERFIL_ACTUALIZADO, getMiPerfil, Usuario } from "@/services/usuario.service";
+import { esRol, INICIO_POR_ROL } from "@/lib/roles";
 
 const ESTILO_OPCION = "block w-full text-left px-4 py-2 text-sm hover:bg-gray-50";
 
@@ -83,7 +84,7 @@ export default function MenuUsuario(){
                             <p className="text-xs text-gray-500 truncate">{perfil.correo}</p>
                         </div>
                     )}
-                    <Link href={rol === 'ADMIN' ? '/admin' : '/secretario'} className={ESTILO_OPCION}>Mi panel</Link>
+                    {esRol(rol) && <Link href={INICIO_POR_ROL[rol]} className={ESTILO_OPCION}>Mi panel</Link>}
                     <Link href="/cuenta" className={ESTILO_OPCION}>Mi perfil</Link>
                     <BotonDesconectar className={`${ESTILO_OPCION} text-red-600`} />
                 </div>

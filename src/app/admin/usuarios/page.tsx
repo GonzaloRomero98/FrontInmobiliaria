@@ -1,6 +1,7 @@
 'use client'
 
-import { actualizarUsuario, crearUsuario, getUsuarios, Rol, Usuario } from "@/services/usuario.service";
+import { actualizarUsuario, crearUsuario, getUsuarios, Usuario } from "@/services/usuario.service";
+import { NOMBRE_ROL } from "@/lib/roles";
 import { FormEvent, useEffect, useState } from "react";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/components/Dialogos";
@@ -10,7 +11,8 @@ import { COMPACTO, NORMAL, PANEL_EXITO, PANEL_PAGINA, PANEL_PELIGRO, PANEL_PRIMA
 const ETIQUETA = "flex flex-col gap-1 text-sm font-medium text-gray-800";
 const ENTRADA = CAMPO_PANEL;
 
-const NUEVO = { correo: '', nombre: '', contrasena: '', rol: 'SECRETARIO' as Rol };
+type RolPersonal = Parameters<typeof crearUsuario>[0]['rol'];
+const NUEVO = { correo: '', nombre: '', contrasena: '', rol: 'SECRETARIO' as RolPersonal };
 
 export default function Usuarios() {
     const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -97,7 +99,7 @@ export default function Usuarios() {
                 </label>
                 <label className={ETIQUETA}>
                     Rol
-                    <select value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Rol })} className={`${ENTRADA} bg-white`}>
+                    <select value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as RolPersonal })} className={`${ENTRADA} bg-white`}>
                         <option value="SECRETARIO">Secretario (solo solicitudes)</option>
                         <option value="ADMIN">Administrador</option>
                     </select>
@@ -119,7 +121,8 @@ export default function Usuarios() {
                             <div>
                                 <p className={`font-medium ${usuario.activo ? '' : 'text-gray-500'}`}>
                                     {usuario.nombre}
-                                    <span className={`ml-2 ${PILDORA} ${TONO.neutro}`}>{usuario.rol.nombre === 'ADMIN' ? 'Administrador' : 'Secretario'}</span>
+                                    <span className={`ml-2 ${PILDORA} ${TONO.neutro}`}>{NOMBRE_ROL[usuario.rol.nombre] ?? usuario.rol.nombre}</span>
+                                    {usuario.correoConfirmadoEn === null && <span className={`ml-2 ${PILDORA} ${TONO.aviso}`}>Sin confirmar</span>}
                                     {!usuario.activo && <span className={`ml-2 ${PILDORA} ${TONO.peligro}`}>Desactivado</span>}
                                 </p>
                                 <p className="text-sm text-gray-600">{usuario.correo}</p>
