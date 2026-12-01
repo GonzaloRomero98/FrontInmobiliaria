@@ -2,6 +2,7 @@
 
 import { FiltrosAuditoria, getAuditoria, MODULOS_AUDITORIA, ProblemaCadena, RegistroAuditoria, VerificacionAuditoria, verificarAuditoria } from "@/services/auditoria.service";
 import { FormEvent, useEffect, useState } from "react";
+import { NOMBRE_ROL, Rol } from "@/lib/roles";
 import { CargandoLista } from "@/components/panel/Tablero";
 import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, PANEL_SECUNDARIO, COMPACTO, CAMPO_PANEL } from "@/lib/estilos";
 
@@ -209,7 +210,7 @@ export default function Auditoria() {
                                             {r.exito ? 'OK' : 'Rechazado'}{r.estado !== null && ` (${r.estado})`}
                                         </span>
                                     </td>
-                                    <td className="py-2 pr-4">{r.correo ?? '-'}{r.rol && <span className="text-gray-500"> · {r.rol}</span>}</td>
+                                    <td className="py-2 pr-4">{r.correo ?? '-'}{r.rol && <span className="text-gray-500"> · {NOMBRE_ROL[r.rol as Rol] ?? r.rol}</span>}</td>
                                     <td className="py-2 pr-4 whitespace-nowrap text-gray-500">{r.ip ?? '-'}</td>
                                     <td className="py-2 pr-4 font-mono text-xs text-gray-600">{r.detalle ? JSON.stringify(r.detalle) : ''}</td>
                                 </tr>

@@ -58,7 +58,21 @@ export function diasDeVisita(horarios: HorariosSala | null, ahora: Date): DiaVis
 }
 
 const ZONA = 'America/Santiago';
-const diaChile = (fecha: Date) => fecha.toLocaleDateString('en-CA', { timeZone: ZONA }); // "AAAA-MM-DD"
+export const diaChile = (fecha: Date) => fecha.toLocaleDateString('en-CA', { timeZone: ZONA }); // "AAAA-MM-DD"
+
+// Suma días a un "AAAA-MM-DD" sin pasar por la zona del navegador.
+export function sumarDias(dia: string, dias: number): string {
+    const [anio, mes, d] = dia.split('-').map(Number);
+    return new Date(Date.UTC(anio, mes - 1, d + dias)).toISOString().slice(0, 10);
+}
+
+// Próximo contacto ("AAAA-MM-DD") comparado con hoy en Chile: "Llamar hoy", "Llamar el 03-12" o atrasado.
+export function textoProximoContacto(fecha: string, ahora: number): { texto: string; atrasado: boolean } {
+    const hoy = diaChile(new Date(ahora));
+    const diaMes = `${fecha.slice(8, 10)}-${fecha.slice(5, 7)}`;
+    if (fecha === hoy) return { texto: 'Llamar hoy', atrasado: false };
+    return fecha < hoy ? { texto: `Llamar el ${diaMes} · atrasado`, atrasado: true } : { texto: `Llamar el ${diaMes}`, atrasado: false };
+}
 const RELATIVO: Record<string, string> = { '-1': 'Ayer', '0': 'Hoy', '1': 'Mañana' };
 
 // "Hoy 11:00", "Mañana 16:30" o "jue, 20 nov · 11:00", en hora de Chile como el resto del panel.

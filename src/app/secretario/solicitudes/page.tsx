@@ -3,11 +3,11 @@
 import { enlaceWhatsApp, formatearFechaHora } from "@/lib/formato";
 import { descargarSolicitudesCsv, EVENTO_SOLICITUDES_ACTUALIZADAS, FiltroSolicitud, getSolicitudes, marcarContactado, Solicitud } from "@/services/solicitud.service";
 import { Reserva } from "@/types/reserva";
-import { CLAVE_ULTIMA_BANDEJA, COLOR_VISITA, ETIQUETA_ORIGEN, ETIQUETA_VISITA, PILDORA, visitaAbierta } from "@/types/solicitud";
+import { CLAVE_ULTIMA_BANDEJA, COLOR_VISITA, ETIQUETA_ETAPA, ETIQUETA_ORIGEN, ETIQUETA_VISITA, PILDORA, textoMotivo, TONO_ETAPA, visitaAbierta } from "@/types/solicitud";
 import { avisar } from "@/components/Dialogos";
 import { CargandoLista, DOS_DIAS_MS, hace, Vacio } from "@/components/panel/Tablero";
-import { fechaVisitaCorta } from "@/lib/horarioSala";
-import { Clock, TriangleAlert } from "lucide-react";
+import { fechaVisitaCorta, textoProximoContacto } from "@/lib/horarioSala";
+import { Clock, Phone, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -21,6 +21,7 @@ const FILTROS: { valor: Filtro; etiqueta: string }[] = [
     { valor: 'pendientes', etiqueta: 'Pendientes' },
     { valor: 'contactados', etiqueta: 'Contactados' },
     { valor: 'visita', etiqueta: 'Con visita' },
+    { valor: 'descartados', etiqueta: 'Descartados' },
     { valor: 'todas', etiqueta: 'Todas' },
 ];
 
@@ -139,16 +140,19 @@ function BandejaSolicitudes() {
 
     const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
     // Lo que se calcula por fila sirve igual para la tabla (escritorio) y para las tarjetas (celular).
+    // Una descartada no está pendiente aunque nunca se haya contactado.
     const filas = solicitudes.map((soli) => ({
         soli,
         reserva: reservaActiva(soli),
-        atrasada: !soli.contactado && ahora - new Date(soli.creadoEn).getTime() > DOS_DIAS_MS,
+        pendiente: !soli.contactado && !soli.descartadoEn,
+        atrasada: !soli.contactado && !soli.descartadoEn && ahora - new Date(soli.creadoEn).getTime() > DOS_DIAS_MS,
         sinAsistencia: !!soli.visitaPreferida && visitaAbierta(soli.visitaEstado) && new Date(soli.visitaPreferida).getTime() <= ahora,
+        contacto: soli.proximoContacto ? textoProximoContacto(soli.proximoContacto, ahora) : null,
     }));
     type Fila = (typeof filas)[number];
 
     // Igual que en el inicio: ícono y texto además del color.
-    const llegada = ({ soli, atrasada }: Fila) => !soli.contactado && (
+    const llegada = ({ soli, pendiente, atrasada }: Fila) => pendiente && (
         <span className={atrasada ? `${PILDORA} ${TONO.aviso}` : 'inline-flex items-center gap-1 text-xs text-gray-600'}>
             <Clock className="w-3.5 h-3.5" aria-hidden />
             {atrasada ? 'Esperando ' : 'Llegó '}{hace(soli.creadoEn)}
@@ -163,11 +167,18 @@ function BandejaSolicitudes() {
         <span className={`${PILDORA} ${COLOR_VISITA[soli.visitaEstado]}`}>{ETIQUETA_VISITA[soli.visitaEstado]}</span>
     ));
 
-    const estado = ({ soli, reserva }: Fila) => (
+    // La etapa la calcula la API. Descartado va en gris y con el motivo escrito.
+    const estado = ({ soli, reserva, contacto }: Fila) => (
         <>
-            <span className={`${PILDORA} ${soli.contactado ? TONO.exito : TONO.aviso}`}>
-                {soli.contactado ? 'Contactado' : 'Pendiente'}
-            </span>
+            <span className={`${PILDORA} ${TONO_ETAPA[soli.etapa]}`}>{ETIQUETA_ETAPA[soli.etapa]}</span>
+            {soli.motivoDescarte && (
+                <span className="text-xs text-gray-600">{textoMotivo(soli.motivoDescarte, soli.motivoDescarteDetalle)}</span>
+            )}
+            {contacto && (
+                <span className={contacto.atrasado ? `${PILDORA} ${TONO.aviso}` : 'inline-flex items-center gap-1 text-xs text-gray-700'}>
+                    {contacto.atrasado ? <TriangleAlert className="w-3.5 h-3.5" aria-hidden /> : <Phone className="w-3.5 h-3.5" aria-hidden />}{contacto.texto}
+                </span>
+            )}
             {reserva && (
                 <span className={`${PILDORA} ${TONO.neutro}`}>
                     {ETIQUETA_RESERVA[reserva.estado as 'RESERVADA' | 'VENDIDA']}{reserva.lote && ` · ${reserva.lote}`}
@@ -176,7 +187,7 @@ function BandejaSolicitudes() {
         </>
     );
 
-    const accion = ({ soli }: Fila) => soli.contactado ? (
+    const accion = ({ soli, pendiente }: Fila) => !pendiente ? (
         <Link href={`/secretario/solicitudes/${soli.id}`} className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
             Abrir ficha<span className="sr-only"> de {soli.nombre} {soli.apellido}</span>
         </Link>
@@ -190,7 +201,8 @@ function BandejaSolicitudes() {
     const whatsapp = (soli: Solicitud) => enlaceWhatsApp({ ...soli, modelo: soli.modeloCasa?.nombreModelo, proyecto: soli.modeloCasa?.proyecto.nombre });
 
     const textoVacio = buscar ? `Ninguna solicitud de esta vista coincide con «${buscar}».`
-        : filtro === 'todas' ? 'Todavía no hay solicitudes.' : filtro === 'pendientes' ? 'No hay solicitudes pendientes.' : 'No hay solicitudes en esta vista.';
+        : filtro === 'todas' ? 'Todavía no hay solicitudes.' : filtro === 'pendientes' ? 'No hay solicitudes pendientes.'
+        : filtro === 'descartados' ? 'No hay solicitudes descartadas.' : 'No hay solicitudes en esta vista.';
 
     return (
         <main className={PANEL_PAGINA}>
