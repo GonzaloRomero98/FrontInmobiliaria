@@ -7,6 +7,7 @@ import { Accion, Esqueleto, hace, Informativa, numero, ProximasVisitas, Tarjeta,
 import { getMetricas, Metricas } from "@/services/metricas.service";
 import { getAuditoria, RegistroAuditoria, VerificacionAuditoria, verificarAuditoria } from "@/services/auditoria.service";
 import { PANEL_PAGINA, PANEL_PRIMARIO, PANEL_SECUNDARIO, NORMAL, PILDORA, TONO } from "@/lib/estilos";
+import { ETIQUETA_MOTIVO } from "@/types/solicitud";
 
 // Colores revisados para contraste y daltonismo.
 const COLOR_INVENTARIO = { disponibles: '#008c9e', reservados: '#c4842a', vendidos: '#5b67c0' } as const;
@@ -131,6 +132,27 @@ function MasConsultados({ modelos }: { modelos: Metricas['masSolicitados'] }) {
     );
 }
 
+// Barras simples con el número escrito al lado; la lista ya viene de mayor a menor.
+function MotivosDescarte({ motivos }: { motivos: Metricas['motivosDescarte'] }) {
+    if (motivos.length === 0) return <p className="text-sm text-gray-600">Sin descartes en los últimos 90 días.</p>;
+    const maximo = Math.max(...motivos.map((m) => m.total));
+    return (
+        <ol className="flex flex-col gap-3">
+            {motivos.map((m) => (
+                <li key={m.motivo}>
+                    <span className="flex justify-between gap-3 text-sm">
+                        <span>{ETIQUETA_MOTIVO[m.motivo] ?? m.motivo}</span>
+                        <span className="font-semibold text-marca tabular-nums">{numero(m.total)}</span>
+                    </span>
+                    <span className="block h-2 mt-1" aria-hidden>
+                        <span className="block h-full bg-marca rounded-r" style={{ width: `${(m.total / maximo) * 100}%` }} />
+                    </span>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
 export default function AdminDashboard() {
     const { perfil } = usePanel();
     const [metricas, setMetricas] = useState<Metricas | null>(null);
@@ -213,6 +235,9 @@ export default function AdminDashboard() {
                                     · <strong className="text-gray-900">{numero(metricas.experiencia3d.sesionesAr)}</strong> visitas en RA
                                 </p>
                             )}
+                        </Tarjeta>
+                        <Tarjeta titulo="Motivos de descarte (últimos 90 días)">
+                            <MotivosDescarte motivos={metricas.motivosDescarte ?? []} />
                         </Tarjeta>
                     </div>
                 </div>

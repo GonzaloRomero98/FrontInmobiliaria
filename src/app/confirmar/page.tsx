@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { REGISTRO_PROPIETARIOS_ABIERTO } from "@/lib/sitio";
 import FormularioConfirmar from "./FormularioConfirmar";
 
 export const metadata: Metadata = {
@@ -8,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Confirmar({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
+    if (!REGISTRO_PROPIETARIOS_ABIERTO) notFound();
     const { token } = await searchParams;
     const valido = typeof token === 'string' && /^[0-9a-f]{64}$/.test(token);
 

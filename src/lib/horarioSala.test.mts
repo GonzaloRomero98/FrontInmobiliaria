@@ -1,6 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diasDeVisita, fechaVisitaCorta, horasDelDia, textoHorario } from "./horarioSala.ts";
+import { diasDeVisita, fechaVisitaCorta, horasDelDia, sumarDias, textoHorario, textoProximoContacto } from "./horarioSala.ts";
+
+test('próximo contacto comparado con hoy en Chile, no en UTC', () => {
+    // 30-11-2026 a las 23:30 de Chile = 1-12 02:30 UTC.
+    const ahora = Date.parse('2026-12-01T02:30:00Z');
+    assert.deepEqual(textoProximoContacto('2026-11-30', ahora), { texto: 'Llamar hoy', atrasado: false });
+    assert.deepEqual(textoProximoContacto('2026-11-28', ahora), { texto: 'Llamar el 28-11 · atrasado', atrasado: true });
+    assert.deepEqual(textoProximoContacto('2026-12-03', ahora), { texto: 'Llamar el 03-12', atrasado: false });
+});
+
+test('sumarDias cruza meses y años', () => {
+    assert.equal(sumarDias('2026-11-30', 180), '2027-05-29');
+    assert.equal(sumarDias('2026-12-31', 1), '2027-01-01');
+});
 
 test('fecha corta de la visita en hora de Chile', () => {
     // 18-11-2026 a las 12:00 de Chile (UTC-3).

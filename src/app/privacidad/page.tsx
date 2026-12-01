@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { REGISTRO_PROPIETARIOS_ABIERTO } from "@/lib/sitio";
 
 export const metadata: Metadata = {
     title: "Política de privacidad",
@@ -58,24 +59,26 @@ export default function PoliticaPrivacidad() {
                 </p>
             </section>
 
-            <section className="flex flex-col gap-2">
-                <h2 className="text-xl font-semibold">Cuentas de propietarios</h2>
-                <p>
-                    Si creas una cuenta para publicar tu casa en arriendo guardamos tu nombre, correo electrónico,
-                    RUT, número de celular, tu contraseña cifrada (nunca la contraseña tal cual) y la fecha en que
-                    aceptaste esta política.
-                </p>
-                <p>
-                    Los usamos para identificarte como dueño, permitirte entrar a tu cuenta y coordinar contigo
-                    las visitas a tu casa. Tu correo recibe solo los mensajes de tu cuenta, como el enlace para
-                    confirmarla. Solo el personal autorizado de {RESPONSABLE} puede ver estos datos.
-                </p>
-                <p>
-                    Si no confirmas tu correo, la cuenta y sus datos se eliminan automáticamente
-                    {' '}{DIAS_CUENTA_SIN_CONFIRMAR} días después de tu último registro. Una cuenta confirmada se
-                    conserva hasta que pidas eliminarla.
-                </p>
-            </section>
+            {REGISTRO_PROPIETARIOS_ABIERTO && (
+                <section className="flex flex-col gap-2">
+                    <h2 className="text-xl font-semibold">Cuentas de propietarios</h2>
+                    <p>
+                        Si creas una cuenta para publicar tu casa en arriendo guardamos tu nombre, correo electrónico,
+                        RUT, número de celular, tu contraseña cifrada (nunca la contraseña tal cual) y la fecha en que
+                        aceptaste esta política.
+                    </p>
+                    <p>
+                        Los usamos para identificarte como dueño, permitirte entrar a tu cuenta y coordinar contigo
+                        las visitas a tu casa. Tu correo recibe solo los mensajes de tu cuenta, como el enlace para
+                        confirmarla. Solo el personal autorizado de {RESPONSABLE} puede ver estos datos.
+                    </p>
+                    <p>
+                        Si no confirmas tu correo, la cuenta y sus datos se eliminan automáticamente
+                        {' '}{DIAS_CUENTA_SIN_CONFIRMAR} días después de tu último registro. Una cuenta confirmada se
+                        conserva hasta que pidas eliminarla.
+                    </p>
+                </section>
+            )}
 
             <section className="flex flex-col gap-2">
                 <h2 className="text-xl font-semibold">Cookies y almacenamiento en tu navegador</h2>
@@ -105,7 +108,7 @@ export default function PoliticaPrivacidad() {
                 <p>
                     Puedes pedir acceder a tus datos, corregirlos, eliminarlos u oponerte a su uso
                     escribiendo a <a href={`mailto:${CORREO_CONTACTO}`} className="underline">{CORREO_CONTACTO}</a> desde
-                    el correo con que enviaste la solicitud o con el que creaste tu cuenta.
+                    el correo con que enviaste la solicitud{REGISTRO_PROPIETARIOS_ABIERTO && ' o con el que creaste tu cuenta'}.
                 </p>
             </section>
 

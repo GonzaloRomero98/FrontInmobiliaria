@@ -12,6 +12,7 @@ import Cookies from "js-cookie";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { esRol, INICIO_POR_ROL } from "@/lib/roles";
+import { REGISTRO_PROPIETARIOS_ABIERTO } from "@/lib/sitio";
 
 const esquemaLogin = z.object({
     correo:z.string().email('Los datos no son válidos'),
@@ -87,9 +88,11 @@ export default function Login(){
                     {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
                     <button type="submit" disabled={isSubmitting} className={`${BOTON_PRIMARIO} min-h-12 px-5`}>{isSubmitting ? 'Entrando…' : 'Iniciar sesión'}</button>
                 </form>
-                <p className="mt-8 text-sm text-gray-700">
-                    ¿Tienes una casa para arrendar? <Link href="/registro" className="font-medium text-marca underline">Crea tu cuenta de propietario</Link>
-                </p>
+                {REGISTRO_PROPIETARIOS_ABIERTO && (
+                    <p className="mt-8 text-sm text-gray-700">
+                        ¿Tienes una casa para arrendar? <Link href="/registro" className="font-medium text-marca underline">Crea tu cuenta de propietario</Link>
+                    </p>
+                )}
             </main>
         )
 }

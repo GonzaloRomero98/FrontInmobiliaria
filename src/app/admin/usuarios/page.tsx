@@ -100,7 +100,7 @@ export default function Usuarios() {
                 <label className={ETIQUETA}>
                     Rol
                     <select value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as RolPersonal })} className={`${ENTRADA} bg-white`}>
-                        <option value="SECRETARIO">Secretario (solo solicitudes)</option>
+                        <option value="SECRETARIO">Ejecutivo de ventas (solo solicitudes)</option>
                         <option value="ADMIN">Administrador</option>
                     </select>
                 </label>

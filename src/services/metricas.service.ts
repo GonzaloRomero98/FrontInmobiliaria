@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { EstadoVisita } from "@/types/solicitud";
+import type { EstadoVisita, MotivoDescarte } from "@/types/solicitud";
 
 export interface VisitaProxima{
     id:string;
@@ -19,6 +19,8 @@ export interface Metricas{
     visitas:{proximos7Dias:number; proximas:VisitaProxima[]};
     masSolicitados:{id:string; nombreModelo:string; proyecto:string; solicitudes:number}[];
     experiencia3d:{escaneosQr:number; sesionesAr:number};
+    // De mayor a menor, últimos 90 días.
+    motivosDescarte:{motivo:MotivoDescarte; total:number}[];
 }
 
 export type TipoEventoModelo = 'QR_ESCANEADO' | 'AR_INICIADA';
@@ -42,6 +44,11 @@ export interface Seguimiento{
     reservas:{
         enCurso:number; ventasMes:number;
         porCerrar:{id:string; idSolicitud:string; nombre:string; apellido:string; lote:string | null; creadoEn:string; modelo:string | null; proyecto:string | null}[];
+    };
+    // Próximo contacto hoy o atrasado, las más atrasadas primero (máximo 5) y el total.
+    paraLlamar:{
+        total:number;
+        solicitudes:{id:string; nombre:string; apellido:string; celular:string; proximoContacto:string; modelo:string | null; proyecto:string | null}[];
     };
 }
 

@@ -11,7 +11,8 @@ interface OpcionesConfirmar {
     peligroso?: boolean;
     campo?: { etiqueta: string; inicial?: string };
     // Se ejecuta con el diálogo abierto. Si devuelve un texto, se muestra como error y el diálogo no se cierra.
-    accion?: (valor: string) => Promise<string | void> | string | void;
+    // datos trae los campos que el mensaje agregue al formulario (por ejemplo, una lista de opciones).
+    accion?: (valor: string, datos: FormData) => Promise<string | void> | string | void;
 }
 
 interface Aviso {
@@ -74,16 +75,23 @@ function VentanaDialogo({ dialogo }: { dialogo: Dialogo }) {
     const [valor, setValor] = useState(dialogo.campo?.inicial ?? '');
     const [error, setError] = useState<string | null>(null);
     const [ocupado, setOcupado] = useState(false);
+    // Se toma al renderizar, antes de que showModal mueva el foco dentro del diálogo.
+    const [origen] = useState(() => document.activeElement as HTMLElement | null);
 
-    useEffect(() => { ref.current?.showModal(); }, []);
+    useEffect(() => {
+        ref.current?.showModal();
+        // Al cerrar, el foco vuelve al botón que abrió el diálogo, si sigue en la página (WCAG 2.4.3).
+        return () => { if (origen?.isConnected) origen.focus(); };
+    }, [origen]);
 
-    async function enviar(e: FormEvent) {
+    async function enviar(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const limpio = valor.trim();
+        const datos = new FormData(e.currentTarget);
         setOcupado(true);
         setError(null);
         try {
-            const problema = await dialogo.accion?.(limpio);
+            const problema = await dialogo.accion?.(limpio, datos);
             if (problema) setError(problema);
             else cerrarDialogo(limpio);
         } catch {

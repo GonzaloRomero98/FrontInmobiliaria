@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import { ModeloCasa } from "@/types/modeloCasa";
-import { CotizacionEmitida, CrearSolicitudInput, CrearSolicitudPanelInput, EstadoVisita, NotaSolicitud, OrigenSolicitud } from "@/types/solicitud";
+import { CotizacionEmitida, CrearSolicitudInput, CrearSolicitudPanelInput, EstadoVisita, EtapaSolicitud, MotivoDescarte, NotaSolicitud, OrigenSolicitud } from "@/types/solicitud";
 import { Reserva } from "@/types/reserva";
 
 export interface Solicitud{
@@ -17,6 +17,12 @@ export interface Solicitud{
     creadoEn: string;
     modeloCasa: ModeloCasa;
     reservas: Reserva[];
+    etapa: EtapaSolicitud;
+    // "AAAA-MM-DD"
+    proximoContacto: string | null;
+    descartadoEn: string | null;
+    motivoDescarte: MotivoDescarte | null;
+    motivoDescarteDetalle: string | null;
 }
 
 export async function crearSolicitud(dataForm: CrearSolicitudInput) {
@@ -24,7 +30,7 @@ export async function crearSolicitud(dataForm: CrearSolicitudInput) {
     return response;
 }
 
-export type FiltroSolicitud = 'pendientes' | 'contactados' | 'visita' | 'todas';
+export type FiltroSolicitud = 'pendientes' | 'contactados' | 'visita' | 'descartados' | 'todas';
 
 export interface PaginaSolicitudes {
     solicitudes: Solicitud[];
@@ -96,6 +102,19 @@ export async function corregirDatosSolicitud(id: string, datos: Partial<DatosCon
 export async function eliminarDatosPersona(correo: string): Promise<number> {
     const {data} = await api.delete('/solicitudes', {params: {correo}});
     return data.eliminadas;
+}
+
+export async function descartarSolicitud(id: string, motivo: MotivoDescarte, detalle?: string): Promise<void> {
+    await api.patch(`/solicitudes/${id}/descarte`, {motivo, ...(motivo === 'OTRO' && {detalle})});
+}
+
+export async function reactivarSolicitud(id: string): Promise<void> {
+    await api.delete(`/solicitudes/${id}/descarte`);
+}
+
+// fecha en "AAAA-MM-DD"; null quita el próximo contacto.
+export async function agendarContacto(id: string, fecha: string | null): Promise<void> {
+    await api.patch(`/solicitudes/${id}/proximo-contacto`, {fecha});
 }
 
 export async function marcarContactado(id:string) :Promise<Solicitud>{
