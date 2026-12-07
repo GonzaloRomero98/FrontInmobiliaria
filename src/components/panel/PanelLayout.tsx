@@ -1,6 +1,6 @@
 'use client'
 
-import { Building2, ExternalLink, House, LayoutDashboard, ListChecks, Menu, MessageSquare, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { Building2, ExternalLink, House, LayoutDashboard, ListChecks, Menu, MessageSquare, ShieldCheck, Store, Users, X, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,7 +23,10 @@ const GRUPOS: { titulo: string | null; items: Item[] }[] = [
         { href: '/secretario', etiqueta: 'Inicio', icono: LayoutDashboard, roles: ['SECRETARIO'], exacto: true },
         { href: '/propietario', etiqueta: 'Inicio', icono: LayoutDashboard, roles: ['PROPIETARIO'], exacto: true },
     ] },
-    { titulo: 'Ventas', items: [{ href: '/secretario/solicitudes', etiqueta: 'Solicitudes', icono: MessageSquare, roles: PERSONAL, insignia: true }] },
+    { titulo: 'Ventas', items: [
+        { href: '/secretario/solicitudes', etiqueta: 'Solicitudes', icono: MessageSquare, roles: PERSONAL, insignia: true },
+        { href: '/secretario/locales', etiqueta: 'Locales', icono: Store, roles: PERSONAL },
+    ] },
     { titulo: 'Catálogo', items: [
         { href: '/admin/proyectos', etiqueta: 'Proyectos', icono: Building2, roles: ['ADMIN'] },
         { href: '/admin/modelosCasa', etiqueta: 'Modelos', icono: House, roles: ['ADMIN'] },
@@ -159,9 +162,9 @@ export default function PanelLayout({ rol, children }: { rol: string | undefined
                 </div>
                 {menuAbierto && (
                     <div className="lg:hidden print:hidden fixed inset-0 z-50">
-                        <div className="absolute inset-0 bg-black/40" onClick={() => setMenuAbierto(false)} aria-hidden />
+                        <div className="entra-fondo absolute inset-0 bg-black/40" onClick={() => setMenuAbierto(false)} aria-hidden />
                         <div ref={panelMenu} id="menu-panel" role="dialog" aria-modal="true" aria-label="Menú del panel"
-                            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] flex flex-col overflow-y-auto bg-marca text-gray-300 px-4 py-5">
+                            className="entra-cajon absolute inset-y-0 left-0 w-72 max-w-[85vw] flex flex-col overflow-y-auto bg-marca text-gray-300 px-4 py-5">
                             <button ref={botonCerrar} type="button" onClick={() => { setMenuAbierto(false); botonMenu.current?.focus(); }}
                                 className="self-end -mt-1 mb-2 text-white rounded-lg p-2.5 hover:bg-white/10">
                                 <X className="w-5 h-5" aria-hidden />

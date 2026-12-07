@@ -3,6 +3,9 @@
 :root {
   --background: #ffffff;
   --foreground: #374151;
+  /* Curvas de movimiento: las de CSS por defecto arrancan lento y se sienten blandas. */
+  --curva-salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --curva-cajon: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -23,6 +26,9 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-titulo: var(--font-montserrat);
+  /* Clases ease-salida y ease-cajon. */
+  --ease-salida: var(--curva-salida);
+  --ease-cajon: var(--curva-cajon);
 }
 
 /* Tailwind v4 usa currentColor para los bordes; el sitio usa bordes grises suaves. */
@@ -52,6 +58,55 @@ body {
   color: var(--foreground);
 }
 
+/* Entradas. @starting-style da el punto de partida al aparecer el elemento, sin JavaScript.
+   Las salidas no se animan: React quita el elemento al cerrarse. */
+
+/* Diálogo de confirmación: crece desde el centro, porque no sale de un botón en particular. */
+.entra-dialogo {
+  transition: opacity 200ms var(--curva-salida), scale 200ms var(--curva-salida);
+}
+.entra-dialogo::backdrop {
+  transition: opacity 200ms ease;
+}
+@starting-style {
+  .entra-dialogo[open] { opacity: 0; scale: 0.96; }
+  .entra-dialogo[open]::backdrop { opacity: 0; }
+}
+
+/* Avisos: entran por el borde donde viven (arriba en el celular, abajo en escritorio). */
+.entra-aviso {
+  transition: opacity 400ms ease, translate 400ms ease;
+}
+@starting-style {
+  .entra-aviso { opacity: 0; translate: 0 -100%; }
+}
+@media (width >= 40rem) {
+  @starting-style {
+    .entra-aviso { translate: 0 100%; }
+  }
+}
+
+/* Menú lateral del celular: se desliza desde la izquierda sobre un fondo que se oscurece. */
+.entra-cajon {
+  transition: translate 300ms var(--curva-cajon);
+}
+.entra-fondo {
+  transition: opacity 200ms ease;
+}
+@starting-style {
+  .entra-cajon { translate: -100% 0; }
+  .entra-fondo { opacity: 0; }
+}
+
+/* Menús desplegables: crecen desde su botón; cada uno pone su transform-origin.
+   Se usa animation y no @starting-style porque el contenido de <details> no se vuelve a montar al abrirse. */
+@keyframes emerge {
+  from { opacity: 0; scale: 0.97; }
+}
+.emerge, details[open] > .emerge-al-abrir {
+  animation: emerge 150ms var(--curva-salida);
+}
+
 /* Quien pidió reducir el movimiento no ve transiciones ni animaciones: se anulan aquí las que no tengan su propio motion-reduce. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -60,4 +115,21 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Excepción: los fundidos se mantienen porque ayudan a notar qué apareció o cambió sin mover nada.
+     Las entradas pierden el desplazamiento y el cambio de escala y quedan solo como fundido. */
+  .entra-dialogo, .entra-aviso, .entra-cajon, .entra-fondo, .transition-opacity {
+    transition-property: opacity !important;
+    transition-duration: 200ms !important;
+  }
+  @starting-style {
+    .entra-dialogo[open], .entra-aviso, .entra-cajon { opacity: 0; scale: none; translate: none; }
+  }
+  .emerge, details[open] > .emerge-al-abrir {
+    animation: fundido 150ms ease !important;
+  }
+}
+
+@keyframes fundido {
+  from { opacity: 0; }
 }

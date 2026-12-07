@@ -8,7 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import z from "zod";
-import { CELULAR_VALIDO, normalizarCelular } from "@/lib/formato";
+import { CELULAR_VALIDO, formatearNumero, formatearPrecio, normalizarCelular } from "@/lib/formato";
+import type { Local } from "@/types/proyecto";
 import { HorariosSala } from "@/lib/horarioSala";
 import SelectorVisita, { visitaCompleta } from "@/components/SelectorVisita";
 
@@ -35,14 +36,19 @@ function MensajeError({ id, mensaje }: { id: string; mensaje?: string }) {
 }
 
 interface FormularioContactoProps {
-    idModeloCasa: string;
+    // Uno de los dos: un modelo, o los locales disponibles de un strip center (sin visita; se coordina por teléfono).
+    idModeloCasa?: string;
+    local?: { disponibles: Local[]; elegido: string; elegir: (id: string) => void };
     conVisita?: boolean;
     sala?: { direccion: string; horario: string | null; horarios: HorariosSala | null } | null;
     // En /agendar la casilla de visita parte marcada.
     visitaInicial?: boolean;
 }
 
-export default function FormularioContacto({ idModeloCasa, conVisita = false, sala, visitaInicial = false }: FormularioContactoProps) {
+// Los botones "Consultar" de la lista de locales enfocan este selector.
+export const ID_SELECTOR_LOCAL = 'consulta-local';
+
+export default function FormularioContacto({ idModeloCasa, local, conVisita = false, sala, visitaInicial = false }: FormularioContactoProps) {
     const [enviado, setEnviado] = useState<{ nombre: string; celular: string; correo: string; conVisita: boolean } | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -70,12 +76,17 @@ export default function FormularioContacto({ idModeloCasa, conVisita = false, sa
             setError('Elige el día y la hora de la visita, o desmarca la casilla.');
             return;
         }
+        if (local && !local.elegido) {
+            setError('Elige el local por el que quieres consultar.');
+            document.getElementById(ID_SELECTOR_LOCAL)?.focus();
+            return;
+        }
 
         try {
             await crearSolicitud({
                 ...dataForm,
                 mensaje: dataForm.mensaje ?? '',
-                id_modelo_casa:idModeloCasa,
+                ...(local ? { id_local: local.elegido } : { id_modelo_casa: idModeloCasa }),
                 // "AAAA-MM-DDTHH:MM" sin zona se interpreta en la hora local del navegador.
                 ...(conVisita && visita && { visitaPreferida: new Date(visita).toISOString() }),
             });
@@ -87,8 +98,8 @@ export default function FormularioContacto({ idModeloCasa, conVisita = false, sa
             const detalle = isAxiosError(e) ? e.response?.data?.message : undefined;
             setError(status === 429
                 ? 'Enviaste demasiadas solicitudes seguidas. Espera un minuto e inténtalo de nuevo.'
-                // El backend explica por qué rechaza la visita (fecha pasada o muy lejana).
-                : status === 400 && typeof detalle === 'string'
+                // El backend explica por qué rechaza la visita (fecha pasada o muy lejana) o el local (ya arrendado).
+                : (status === 400 || status === 409) && typeof detalle === 'string'
                     ? detalle
                     : 'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo.');
         }
@@ -115,7 +126,19 @@ export default function FormularioContacto({ idModeloCasa, conVisita = false, sa
     return (
         // noValidate para que los mensajes sean los de zod y no los del navegador.
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-            <h2 className="font-semibold text-lg">{visitaInicial ? 'Agenda tu visita a la sala de ventas' : '¿Tienes dudas? Escríbenos'}</h2>
+            <h2 className="font-semibold text-lg">{visitaInicial ? 'Agenda tu visita a la sala de ventas' : local ? 'Consulta por un local' : '¿Tienes dudas? Escríbenos'}</h2>
+
+            {local && (
+                <label className={ETIQUETA}>
+                    Local
+                    <select id={ID_SELECTOR_LOCAL} value={local.elegido} onChange={(e) => local.elegir(e.target.value)} className={CAMPO}>
+                        <option value="">Elige un local</option>
+                        {local.disponibles.map((l) => (
+                            <option key={l.id} value={l.id}>Local {l.numero} · {formatearNumero(l.superficie)} m² · {formatearPrecio(l.renta, l.moneda)} al mes</option>
+                        ))}
+                    </select>
+                </label>
+            )}
 
             <div>
                 <label className={ETIQUETA}>

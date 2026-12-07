@@ -4,22 +4,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { getModeloCasa } from "@/services/modeloCasa.service";
+import { getLocales, LocalPanel } from "@/services/proyecto.service";
+import { formatearNumero, formatearPrecio } from "@/lib/formato";
 import { crearSolicitudPanel } from "@/services/solicitud.service";
 import { ModeloCasa } from "@/types/modeloCasa";
 import { CrearSolicitudPanelInput, ETIQUETA_ORIGEN } from "@/types/solicitud";
 import { mensajeError } from "@/lib/errores";
 import SelectorVisita from "@/components/SelectorVisita";
-import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, NORMAL, CAMPO_PANEL } from "@/lib/estilos";
+import TextoBoton from "@/components/TextoBoton";
+import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, NORMAL, CAMPO_PANEL, PRESION } from "@/lib/estilos";
 
 const ORIGENES = ['SALA_VENTAS', 'TELEFONO', 'WHATSAPP'] as const;
 // Mismo tope que el backend (CrearSolicitudDto).
 const MAX_MENSAJE = 2000;
-const VACIO ={ nombre: '', apellido: '', correo: '', celular: '', mensaje: '', id_modelo_casa: '' };
+// destino: "m:<id>" para un modelo o "l:<id>" para un local de strip center (consulta sin visita).
+const VACIO ={ nombre: '', apellido: '', correo: '', celular: '', mensaje: '', destino: '' };
 
 // Para clientes que llegan a la sala, llaman o escriben. Queda como contactado y, si se agenda visita, confirmada.
 export default function NuevaSolicitud() {
     const router = useRouter();
     const [modelos, setModelos] = useState<ModeloCasa[]>([]);
+    const [locales, setLocales] = useState<LocalPanel[]>([]);
     const [datos, setDatos] = useState(VACIO);
     const [origen, setOrigen] = useState<CrearSolicitudPanelInput['origen']>('SALA_VENTAS');
     const [informado, setInformado] = useState(false);
@@ -30,11 +35,15 @@ export default function NuevaSolicitud() {
 
     useEffect(() => {
         getModeloCasa().then(setModelos).catch(() => setError('No se pudieron cargar los modelos'));
+        // Solo se consultan locales disponibles de strip centers publicados (igual que en la web).
+        getLocales().then((l) => setLocales(l.filter((x) => x.estado === 'DISPONIBLE' && x.proyecto.activo)))
+            .catch(() => setError('No se pudieron cargar los locales'));
     }, []);
 
-    const modelo = modelos.find((m) => m.id === datos.id_modelo_casa);
+    const modelo = modelos.find((m) => `m:${m.id}` === datos.destino);
     const conSala = !!modelo?.proyecto?.salaDireccion;
     const proyectos = [...new Set(modelos.map((m) => m.proyecto.nombre))].sort();
+    const strips = [...new Set(locales.map((l) => l.proyecto.nombre))];
     const campo = (nombre: keyof typeof VACIO) => ({
         value: datos[nombre],
         onChange: (e: { target: { value: string } }) => setDatos((d) => ({ ...d, [nombre]: e.target.value })),
@@ -47,7 +56,8 @@ export default function NuevaSolicitud() {
         try {
             const solicitud = await crearSolicitudPanel({
                 nombre: datos.nombre.trim(), apellido: datos.apellido.trim(), correo: datos.correo.trim(), celular: datos.celular,
-                id_modelo_casa: datos.id_modelo_casa, origen, clienteInformado: informado,
+                ...(datos.destino.startsWith('l:') ? { id_local: datos.destino.slice(2) } : { id_modelo_casa: datos.destino.slice(2) }),
+                origen, clienteInformado: informado,
                 ...(datos.mensaje.trim() && { mensaje: datos.mensaje.trim() }),
                 // El valor viene en hora local del navegador y la API la recibe en UTC.
                 ...(conSala && visita && { visitaPreferida: new Date(visita).toISOString() }),
@@ -72,7 +82,7 @@ export default function NuevaSolicitud() {
                 <fieldset className="flex flex-wrap gap-2">
                     <legend className="text-sm font-medium mb-1">¿Cómo llegó el cliente?</legend>
                     {ORIGENES.map((o) => (
-                        <label key={o} className={`text-sm px-3 py-1.5 rounded-full border cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-marca ${origen === o ? 'bg-marca text-white border-marca' : 'hover:bg-gray-50'}`}>
+                        <label key={o} className={`text-sm px-3 py-1.5 rounded-full border cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-marca transition duration-150 ease-salida ${PRESION} ${origen === o ? 'bg-marca text-white border-marca' : 'hover:bg-gray-50'}`}>
                             <input type="radio" name="origen" value={o} checked={origen === o} onChange={() => setOrigen(o)} className="sr-only" />
                             {ETIQUETA_ORIGEN[o]}
                         </label>
@@ -80,13 +90,20 @@ export default function NuevaSolicitud() {
                 </fieldset>
 
                 <label className="flex flex-col gap-1 text-sm font-medium">
-                    Modelo de interés
-                    <select {...campo('id_modelo_casa')} onChange={(e) => { campo('id_modelo_casa').onChange(e); setVisita((v) => v === null ? null : ''); }}
+                    Modelo o local de interés
+                    <select {...campo('destino')} onChange={(e) => { campo('destino').onChange(e); setVisita((v) => v === null ? null : ''); }}
                         required className={entrada}>
-                        <option value="">Elige un modelo</option>
+                        <option value="">Elige un modelo o un local</option>
                         {proyectos.map((p) => (
                             <optgroup key={p} label={p}>
-                                {modelos.filter((m) => m.proyecto.nombre === p).map((m) => <option key={m.id} value={m.id}>{m.nombreModelo}</option>)}
+                                {modelos.filter((m) => m.proyecto.nombre === p).map((m) => <option key={m.id} value={`m:${m.id}`}>{m.nombreModelo}</option>)}
+                            </optgroup>
+                        ))}
+                        {strips.map((p) => (
+                            <optgroup key={`l:${p}`} label={`${p} (locales en arriendo)`}>
+                                {locales.filter((l) => l.proyecto.nombre === p).map((l) => (
+                                    <option key={l.id} value={`l:${l.id}`}>Local {l.numero} · {formatearNumero(l.superficie)} m² · {formatearPrecio(l.renta, l.moneda)}</option>
+                                ))}
                             </optgroup>
                         ))}
                     </select>
@@ -135,7 +152,7 @@ export default function NuevaSolicitud() {
 
                 {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 <button type="submit" disabled={guardando} className={`self-start ${PANEL_PRIMARIO} ${NORMAL}`}>
-                    {guardando ? 'Guardando…' : 'Registrar solicitud'}
+                    <TextoBoton ocupado={guardando} texto="Registrar solicitud" textoOcupado="Guardando…" />
                 </button>
             </form>
         </main>

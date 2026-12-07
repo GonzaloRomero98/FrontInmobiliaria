@@ -92,8 +92,9 @@ export function numeroWhatsApp(celular: string): string {
     return /^9\d{8}$/.test(digitos) ? `56${digitos}` : digitos;
 }
 
-export function enlaceWhatsApp(c: { nombre: string; celular: string; modelo?: string | null; proyecto?: string | null; visitaPreferida?: string | null }): string {
-    const modelo = c.modelo ? ` por el modelo ${c.modelo} del proyecto ${c.proyecto}` : '';
+// local: número del local de strip center consultado (entonces proyecto es el strip center).
+export function enlaceWhatsApp(c: { nombre: string; celular: string; modelo?: string | null; proyecto?: string | null; local?: string | null; visitaPreferida?: string | null }): string {
+    const modelo = c.local ? ` por el local ${c.local} de ${c.proyecto}` : c.modelo ? ` por el modelo ${c.modelo} del proyecto ${c.proyecto}` : '';
     const visita = c.visitaPreferida ? ` Pediste visitar la sala de ventas el ${formatearFechaHora(c.visitaPreferida)}.` : '';
     return `https://wa.me/${numeroWhatsApp(c.celular)}?text=${encodeURIComponent(`Hola ${c.nombre}, te escribimos por tu consulta${modelo}.${visita}`)}`;
 }

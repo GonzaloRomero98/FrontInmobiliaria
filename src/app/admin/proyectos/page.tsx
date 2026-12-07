@@ -35,6 +35,7 @@ export default function ListadoProyectos() {
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [busqueda, setBusqueda] = useState('');
+    const [ocupados, setOcupados] = useState<string[]>([]);
 
     useEffect(() => {
         leerFilas()
@@ -43,8 +44,14 @@ export default function ListadoProyectos() {
             .finally(() => setCargando(false));
     }, []);
 
+    // Mientras un proyecto se publica o despublica, sus botones quedan desactivados para que un doble clic no repita la acción.
+    async function conProyectoOcupado(id: string, accion: () => Promise<void>) {
+        setOcupados((ids) => [...ids, id]);
+        try { await accion(); } finally { setOcupados((ids) => ids.filter((x) => x !== id)); }
+    }
+
     // Despublicar se puede revertir, por eso no se pide confirmación y se ofrece Deshacer.
-    async function despublicar(proyecto: Proyecto) {
+    const despublicar = (proyecto: Proyecto) => conProyectoOcupado(proyecto.id, async () => {
         try {
             await despublicarProyecto(proyecto.id);
             setError(null);
@@ -54,9 +61,9 @@ export default function ListadoProyectos() {
         } catch {
             avisar('No se pudo despublicar el proyecto', { error: true });
         }
-    }
+    });
 
-    async function publicar(proyecto: Proyecto) {
+    const publicar = (proyecto: Proyecto) => conProyectoOcupado(proyecto.id, async () => {
         try {
             await publicarProyecto(proyecto.id);
             setError(null);
@@ -64,7 +71,7 @@ export default function ListadoProyectos() {
         } catch {
             avisar('No se pudo volver a publicar el proyecto', { error: true });
         }
-    }
+    });
 
     async function eliminar(proyecto: Proyecto) {
         const confirmado = await confirmar({
@@ -123,7 +130,10 @@ export default function ListadoProyectos() {
                     {visibles.map(({ proyecto, tieneNormativa }) => (
                         <div key={proyecto.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                             <div className="flex flex-col gap-1">
-                                <p className={`font-medium ${proyecto.activo ? '' : 'text-gray-500'}`}>{proyecto.nombre}</p>
+                                <p className={`font-medium ${proyecto.activo ? '' : 'text-gray-500'}`}>
+                                    {proyecto.nombre}
+                                    {proyecto.esStripCenter && <span className={`ml-2 align-middle ${PILDORA} ${TONO.neutro}`}>Strip center</span>}
+                                </p>
                                 <p className="text-sm text-gray-500">{proyecto.ciudad.nombre}, {proyecto.ciudad.region.nombre}</p>
                                 {proyecto.activo ? (
                                     <div className="flex gap-2">
@@ -142,13 +152,13 @@ export default function ListadoProyectos() {
                                         <Link href={`/admin/proyectos/${proyecto.id}`} className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
                                             Editar
                                         </Link>
-                                        <button type="button" onClick={() => despublicar(proyecto)} className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
+                                        <button type="button" onClick={() => despublicar(proyecto)} disabled={ocupados.includes(proyecto.id)} className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
                                             Despublicar
                                         </button>
                                     </>
                                 ) : (
                                     // Para editar un proyecto despublicado primero hay que publicarlo, porque la API no lo entrega.
-                                    <button type="button" onClick={() => publicar(proyecto)} className={`${PANEL_EXITO} ${COMPACTO}`}>
+                                    <button type="button" onClick={() => publicar(proyecto)} disabled={ocupados.includes(proyecto.id)} className={`${PANEL_EXITO} ${COMPACTO}`}>
                                         Volver a publicar
                                     </button>
                                 )}

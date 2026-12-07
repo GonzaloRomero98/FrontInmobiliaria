@@ -7,7 +7,9 @@ export interface CrearSolicitudInput{
     correo:string;
     celular:string;
     mensaje?:string;
-    id_modelo_casa:string;
+    // Exactamente uno de los dos: un modelo o un local de strip center (este último sin visita).
+    id_modelo_casa?:string;
+    id_local?:string;
     visitaPreferida?:string;
     aceptaPrivacidad:boolean;
 }

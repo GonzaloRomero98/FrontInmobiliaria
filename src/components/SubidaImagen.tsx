@@ -74,8 +74,8 @@ export default function SubidaImagen({ archivoSeleccionado, progreso = 0, subien
                         {subiendo && (
                             <div className="absolute inset-0 bg-marca/70 flex flex-col items-center justify-center gap-3 text-white">
                                 <span className="text-sm font-semibold">Subiendo imagen… {Math.round(progreso)} %</span>
-                                <div className="w-2/3 h-1.5 rounded-full bg-white/30">
-                                    <div className="h-1.5 rounded-full bg-white transition-all" style={{ width: `${progreso}%` }} />
+                                <div className="w-2/3 h-1.5 rounded-full bg-white/30 overflow-hidden">
+                                    <div className="h-full origin-left bg-white transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${progreso / 100})` }} />
                                 </div>
                             </div>
                         )}

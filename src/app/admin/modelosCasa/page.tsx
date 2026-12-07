@@ -34,7 +34,7 @@ function MenuMas({ children }: { children: ReactNode }) {
             <summary className={`list-none cursor-pointer ${PANEL_SECUNDARIO} ${COMPACTO} [&::-webkit-details-marker]:hidden`}>
                 Más<span className="sr-only"> acciones</span>
             </summary>
-            <div className="absolute right-0 mt-1 w-48 bg-white border rounded-lg shadow-lg py-1 z-10">{children}</div>
+            <div className="emerge-al-abrir origin-top-right absolute right-0 mt-1 w-48 bg-white border rounded-lg shadow-lg py-1 z-10">{children}</div>
         </details>
     );
 }

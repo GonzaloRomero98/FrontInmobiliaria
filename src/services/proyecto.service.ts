@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { ActualizarProyectoInput, CrearPoyectoInput, Proyecto } from "@/types/proyecto";
+import { ActualizarProyectoInput, CrearPoyectoInput, EstadoLocal, Local, LocalInput, Proyecto } from "@/types/proyecto";
 import { Normativa, NormativaGuardada, NormativaInput } from "@/types/normativa";
 import { EntornoProyecto } from "@/types/entorno";
 import { isAxiosError } from "axios";
@@ -68,4 +68,37 @@ export async function publicarProyecto(id:string):Promise<void> {
 export async function getProyectosAdmin():Promise<Proyecto[]>{
     const {data} = await api.get('/proyectos/admin');
     return data;
+}
+
+// Locales de un strip center publicado, en orden natural por número.
+export async function getLocalesPublicos(idProyecto:string):Promise<Local[]>{
+    const {data} = await api.get(`/proyectos/${idProyecto}/locales`);
+    return data;
+}
+
+export type LocalPanel = Local & {proyecto: Pick<Proyecto, 'id' | 'nombre' | 'activo'>};
+
+// Panel: también los de strip centers despublicados. Sin idProyecto, los de todos, ordenados por strip center y número.
+export async function getLocales(idProyecto?:string):Promise<LocalPanel[]>{
+    const {data} = await api.get('/locales', {params:{id_proyecto:idProyecto}});
+    return data;
+}
+
+// Lo usa el ejecutivo cuando el arriendo se cierra (o se cae) fuera del sistema.
+export async function cambiarEstadoLocal(id:string, estado:EstadoLocal):Promise<void>{
+    await api.patch(`/locales/${id}/estado`, {estado});
+}
+
+export async function crearLocal(idProyecto:string, local:LocalInput):Promise<Local>{
+    const {data} = await api.post(`/proyectos/${idProyecto}/locales`, local);
+    return data;
+}
+
+export async function actualizarLocal(id:string, cambios:Partial<LocalInput>):Promise<Local>{
+    const {data} = await api.patch(`/locales/${id}`, cambios);
+    return data;
+}
+
+export async function eliminarLocal(id:string):Promise<void>{
+    await api.delete(`/locales/${id}`);
 }

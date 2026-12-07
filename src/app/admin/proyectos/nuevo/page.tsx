@@ -25,7 +25,8 @@ const esquemaProyecto = z.object({
     direccion: z.string().max(200).optional(),
     etapa: z.string().optional(),
     fechaEntrega: z.string().optional(),
-    imagenPortada: z.string().optional()
+    imagenPortada: z.string().optional(),
+    tipo: z.enum(['VIVIENDAS', 'STRIP_CENTER']),
 });
 
 type FormValues = z.infer<typeof esquemaProyecto>;
@@ -51,9 +52,11 @@ export default function NuevoProyecto() {
         setValue,
         setError: setFormError, // se renombra para no chocar con el estado "error" de más arriba
         formState: { errors, isSubmitting },
-    } = useForm<FormValues>({ resolver: zodResolver(esquemaProyecto) });
+    } = useForm<FormValues>({ resolver: zodResolver(esquemaProyecto), defaultValues: { tipo: 'VIVIENDAS' } });
 
     const idRegionSeleccionada = watch('id_region');
+    const esStripCenter = watch('tipo') === 'STRIP_CENTER';
+    const [archivoPlano, setArchivoPlano] = useState<File | null>(null);
     const { buscando: buscandoDireccion, aviso: avisoDireccion, buscar: buscarDireccion } = useDireccionDelMapa((direccion) => setValue('direccion', direccion));
 
     useEffect(() => {
@@ -87,6 +90,12 @@ export default function NuevoProyecto() {
 
             const { uploadUrl, publicUrl, contentType } = await obtenerUrlSubida(archivoImagen, 'proyectos');
             await subirArchivo(archivoImagen, uploadUrl, contentType, setProgreso);
+            let planoUrl: string | undefined;
+            if (esStripCenter && archivoPlano) {
+                const subida = await obtenerUrlSubida(archivoPlano, 'proyectos');
+                await subirArchivo(archivoPlano, subida.uploadUrl, subida.contentType, setProgreso);
+                planoUrl = subida.publicUrl;
+            }
 
             const proyecto = await guardarConfirmandoCercania((confirmarCercania) => crearPoryecto({
                 nombre: dataForm.nombre,
@@ -94,8 +103,11 @@ export default function NuevoProyecto() {
                 descripcion: dataForm.descripcion || undefined,
                 imagenPortada: publicUrl,
                 direccion: dataForm.direccion?.trim() || undefined,
-                etapa: (dataForm.etapa || undefined) as EtapaProyecto | undefined,
-                fechaEntrega: dataForm.fechaEntrega || undefined,
+                // Un strip center no tiene etapa ni entrega.
+                ...(esStripCenter ? { esStripCenter, planoUrl } : {
+                    etapa: (dataForm.etapa || undefined) as EtapaProyecto | undefined,
+                    fechaEntrega: dataForm.fechaEntrega || undefined,
+                }),
                 ...(latitud !== null && longitud !== null && { latitud, longitud }),
                 ...(confirmarCercania && { confirmarCercania }),
             }), yaConfirmado);
@@ -117,6 +129,19 @@ export default function NuevoProyecto() {
             <Link href="/admin/proyectos" className="text-sm text-gray-500 hover:underline">← Proyectos</Link>
             <h1 className="text-2xl font-bold mb-6">Crear proyecto</h1>
             <form onSubmit={handleSubmit(onSubmit)} className={`${SUPERFICIE} p-5 sm:p-6 max-w-2xl flex flex-col gap-4`}>
+                <fieldset className="flex flex-col gap-2 text-sm">
+                    <legend className="mb-1">Tipo</legend>
+                    <label className="flex items-center gap-2 min-h-11">
+                        <input type="radio" value="VIVIENDAS" {...register('tipo')} className="w-4 h-4" />
+                        Proyecto de viviendas (casas o departamentos)
+                    </label>
+                    <label className="flex items-center gap-2 min-h-11">
+                        <input type="radio" value="STRIP_CENTER" {...register('tipo')} className="w-4 h-4" />
+                        Strip center (locales comerciales en arriendo)
+                    </label>
+                    <p className="text-gray-500">El tipo no se puede cambiar después.</p>
+                </fieldset>
+
                 <div>
                     <label className="flex flex-col gap-1 text-sm">
                         Nombre del proyecto
@@ -162,6 +187,7 @@ export default function NuevoProyecto() {
                     <textarea {...register('descripcion')} className={`${CAMPO_PANEL} w-full`} rows={3} />
                 </label>
 
+                {!esStripCenter && (
                 <div className="grid grid-cols-2 gap-2">
                     <label className="flex flex-col gap-1 text-sm">
                         Etapa
@@ -177,6 +203,7 @@ export default function NuevoProyecto() {
                         <input type="date" {...register('fechaEntrega')} className={`${CAMPO_PANEL} w-full`} />
                     </label>
                 </div>
+                )}
 
                 <div className="flex flex-col gap-2">
                     <label className="flex flex-col gap-1 text-sm">
@@ -208,6 +235,13 @@ export default function NuevoProyecto() {
                     />
                     {errors.imagenPortada && <p role="alert" className="text-red-700 text-sm mt-1">{errors.imagenPortada.message}</p>}
                 </div>
+
+                {esStripCenter && (
+                    <div>
+                        <p className="text-sm mb-2">Plano de locales (opcional): imagen con los locales numerados</p>
+                        <SubidaImagen archivoSeleccionado={setArchivoPlano} progreso={progreso} subiendo={subiendoImagen} />
+                    </div>
+                )}
 
                 {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
 
