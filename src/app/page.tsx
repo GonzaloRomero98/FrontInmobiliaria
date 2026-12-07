@@ -70,7 +70,10 @@ export const revalidate = 60;
 
 export default async function Home() {
     // Si los modelos o la UF fallan, el mapa se muestra igual pero sin el resumen.
-    const [proyectos, modelos, uf] = await Promise.all([getProyectos(), getModeloCasa().catch(() => []), obtenerValorUF()]);
+    const [todos, modelos, uf] = await Promise.all([getProyectos(), getModeloCasa().catch(() => []), obtenerValorUF()]);
+    // Los strip centers tienen su propia sección: destacado, grilla, mapa y comunas del buscador son solo de viviendas.
+    const proyectos = todos.filter((p) => !p.esStripCenter);
+    const stripCenters = todos.filter((p) => p.esStripCenter);
     const tieneUbicacion = (p: Proyecto) => p.latitud !== null && p.longitud !== null;
     const tieneSala = (p: Proyecto) => !!p.salaDireccion && p.salaLatitud !== null && p.salaLongitud !== null;
     // Los colores se asignan por orden de creación, así un proyecto nuevo no le cambia el color a los anteriores.
@@ -155,6 +158,15 @@ export default async function Home() {
                     <GrillaProyectos proyectos={proyectos.map((proyecto) => ({ proyecto, precio: resumenDe.get(proyecto.id) }))} />
                 )}
             </section>
+
+            {stripCenters.length > 0 && (
+                <section id="locales" className="max-w-6xl w-full mx-auto px-4 flex flex-col gap-8 scroll-mt-6">
+                    <TituloSeccion antetitulo="Arriendo" titulo="Locales comerciales en arriendo">
+                        Locales en strip centers con estacionamiento al frente. Revisa el plano y qué locales están disponibles.
+                    </TituloSeccion>
+                    <GrillaProyectos proyectos={stripCenters.map((proyecto) => ({ proyecto }))} />
+                </section>
+            )}
 
             <section id="beneficios" className="bg-gray-50 border-y py-20">
                 <div className="max-w-6xl mx-auto px-4 flex flex-col gap-10">

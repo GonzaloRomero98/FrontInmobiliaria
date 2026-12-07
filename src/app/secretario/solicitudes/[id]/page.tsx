@@ -6,12 +6,13 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 import { avisar, confirmar } from "@/components/Dialogos";
 import { usePanel } from "@/components/panel/PanelLayout";
-import { enlaceWhatsApp, formatearFechaHora, formatearPrecio, normalizarRut, rutValido } from "@/lib/formato";
+import { enlaceWhatsApp, formatearFechaHora, formatearNumero, formatearPrecio, normalizarRut, rutValido } from "@/lib/formato";
+import { ETIQUETA_ESTADO_LOCAL } from "@/types/proyecto";
 import { cambiarEstadoReserva, crearReserva } from "@/services/reserva.service";
 import { Reserva } from "@/types/reserva";
 import { mensajeError } from "@/lib/errores";
 import {
-    actualizarVisita, agendarContacto, agregarNota, corregirDatosSolicitud, DatosContacto, descartarSolicitud, eliminarDatosPersona,
+    actualizarVisita, agendarContacto, agregarNota, corregirDatosSolicitud, DatosContacto, descartarSolicitud, destinoSolicitud, eliminarDatosPersona,
     EVENTO_SOLICITUDES_ACTUALIZADAS, FichaSolicitud, getSolicitud, marcarContactado, reactivarSolicitud,
 } from "@/services/solicitud.service";
 import {
@@ -19,6 +20,7 @@ import {
     textoMotivo, TONO_ETAPA, visitaAbierta as estaAbierta,
 } from "@/types/solicitud";
 import SelectorVisita, { visitaCompleta } from "@/components/SelectorVisita";
+import TextoBoton from "@/components/TextoBoton";
 import { diaChile, sumarDias, textoProximoContacto } from "@/lib/horarioSala";
 import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, PANEL_SECUNDARIO, PANEL_PELIGRO, PANEL_EXITO, COMPACTO, PILDORA, TONO, CAMPO_PANEL } from "@/lib/estilos";
 
@@ -136,11 +138,13 @@ export default function FichaCliente() {
     if (error) return <ErrorCarga volverHref={volver} volverTexto="Solicitudes" mensaje={error} />;
     if (!ficha) return <main className={PANEL_PAGINA}><Link href={volver} className="text-sm text-gray-600 hover:underline">← Solicitudes</Link><div className="mt-4"><CargandoLista filas={3} alto="h-40" etiqueta="Cargando la solicitud" /></div></main>;
 
-    const { modeloCasa: modelo } = ficha;
+    // Una consulta por un local de strip center no tiene visita, cotización ni reserva: su estado se cambia en Locales.
+    const { modeloCasa: modelo, local } = ficha;
+    const destino = destinoSolicitud(ficha);
     const reserva = ficha.reservas?.find((r) => r.estado !== 'ANULADA');
     const visitaPasada = ficha.visitaPreferida !== null && new Date(ficha.visitaPreferida).getTime() <= ahora;
     const visitaAbierta = estaAbierta(ficha.visitaEstado);
-    const conSala = !!modelo.proyecto.salaDireccion;
+    const conSala = !!modelo?.proyecto.salaDireccion;
 
     return (
         <main className={`${PANEL_PAGINA} flex flex-col gap-5`}>
@@ -156,7 +160,7 @@ export default function FichaCliente() {
                     </span>}
                 </div>
                 <p className="text-sm text-gray-600 mt-1">
-                    {modelo.proyecto.nombre} — {modelo.nombreModelo} · Llegó por {ETIQUETA_ORIGEN[ficha.origen].toLowerCase()} el {formatearFechaHora(ficha.creadoEn)}
+                    {destino.proyecto} — {destino.modelo} · Llegó por {ETIQUETA_ORIGEN[ficha.origen].toLowerCase()} el {formatearFechaHora(ficha.creadoEn)}
                 </p>
             </div>
 
@@ -179,7 +183,7 @@ export default function FichaCliente() {
                     {datos === null ? (
                         <>
                             <a href={`mailto:${ficha.correo}`} className="underline">{ficha.correo}</a>
-                            <a href={enlaceWhatsApp({ ...ficha, modelo: modelo.nombreModelo, proyecto: modelo.proyecto.nombre })} target="_blank" rel="noreferrer"
+                            <a href={enlaceWhatsApp({ ...ficha, ...destino })} target="_blank" rel="noreferrer"
                                 className="text-green-700 underline">WhatsApp {ficha.celular}</a>
                         </>
                     ) : (
@@ -194,7 +198,7 @@ export default function FichaCliente() {
                             <p className="text-xs text-gray-500">Queda una nota en el seguimiento con los campos corregidos, sin el valor anterior.</p>
                             <div className="flex gap-2 self-end">
                                 <button type="submit" disabled={ocupado} className={`${PANEL_PRIMARIO} ${COMPACTO}`}>
-                                    {ocupado ? 'Guardando…' : 'Guardar'}
+                                    <TextoBoton ocupado={ocupado} texto="Guardar" textoOcupado="Guardando…" />
                                 </button>
                                 <button type="button" onClick={() => setDatos(null)} className={boton}>Cancelar</button>
                             </div>
@@ -203,6 +207,17 @@ export default function FichaCliente() {
                     {ficha.mensaje && <p className="text-sm text-gray-700 border-l-4 border-gray-200 pl-3 whitespace-pre-line wrap-anywhere">{ficha.mensaje}</p>}
                 </Seccion>
 
+                {local ? (
+                    <Seccion titulo={`Local ${local.numero}`} accion={<Link href="/secretario/locales" className={boton}>Ir a Locales</Link>}>
+                        <p className="flex flex-wrap items-center gap-2 text-sm">
+                            <span className={`${PILDORA} ${local.estado === 'DISPONIBLE' ? TONO.exito : TONO.neutro}`}>{ETIQUETA_ESTADO_LOCAL[local.estado]}</span>
+                            {formatearNumero(local.superficie)} m² · {formatearPrecio(local.renta, local.moneda)} al mes
+                        </p>
+                        <p className="text-sm text-gray-600">
+                            Los locales no se cotizan ni se reservan, y la visita se coordina por teléfono. Cuando el arriendo se cierre, márcalo arrendado en Locales.
+                        </p>
+                    </Seccion>
+                ) : (
                 <Seccion titulo="Visita a la sala de ventas">
                     {ficha.visitaPreferida && ficha.visitaEstado ? (
                         <>
@@ -249,7 +264,7 @@ export default function FichaCliente() {
                     {nuevaFecha !== null && (
                         <form onSubmit={guardarFecha} className="flex flex-col gap-3">
                             <p className="text-sm font-medium">Nueva fecha (queda confirmada)</p>
-                            <SelectorVisita horarios={modelo.proyecto.salaHorarios} horario={modelo.proyecto.salaHorario} valor={nuevaFecha}
+                            <SelectorVisita horarios={modelo?.proyecto.salaHorarios ?? null} horario={modelo?.proyecto.salaHorario} valor={nuevaFecha}
                                 onCambio={setNuevaFecha} otraHora claseEtiqueta="flex flex-col gap-1 text-sm" claseCampo="border border-borde-campo rounded-lg px-3 py-1.5" />
                             <div className="flex gap-2">
                                 <button type="submit" disabled={ocupado} className={`${PANEL_PRIMARIO} ${COMPACTO}`}>Guardar</button>
@@ -258,6 +273,7 @@ export default function FichaCliente() {
                         </form>
                     )}
                 </Seccion>
+                )}
             </div>
 
             <Seccion titulo="Seguimiento">
@@ -283,6 +299,7 @@ export default function FichaCliente() {
                 )}
             </Seccion>
 
+            {modelo && <>
             <Seccion titulo="Cotizaciones" accion={
                 <Link href={`/secretario/cotizacion/${id}`} className={boton}>Nueva cotización</Link>
             }>
@@ -305,6 +322,7 @@ export default function FichaCliente() {
             </Seccion>
 
             <SeccionReserva idSolicitud={id} reserva={reserva} descartada={!!ficha.descartadoEn} alCambiar={alCambiar} />
+            </>}
 
             {esAdmin && (
                 <Seccion titulo="Datos personales">
@@ -504,7 +522,7 @@ function SeccionReserva({ idSolicitud, reserva, descartada, alCambiar }: { idSol
                     </label>
                     <div className="flex gap-2 self-end">
                         <button type="submit" disabled={guardando} className={`${PANEL_PRIMARIO} ${COMPACTO}`}>
-                            {guardando ? 'Guardando…' : 'Guardar reserva'}
+                            <TextoBoton ocupado={guardando} texto="Guardar reserva" textoOcupado="Guardando…" />
                         </button>
                         <button type="button" onClick={() => setAbierto(false)} className={boton}>Cancelar</button>
                     </div>

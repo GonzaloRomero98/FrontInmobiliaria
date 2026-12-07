@@ -5,6 +5,8 @@ import { isAxiosError } from "axios";
 import { SelectorUbicacion } from "@/components/mapas";
 import AvisoCercania, { confirmarSiDuplicado, DISTANCIA_DUPLICADO_M, guardarConfirmandoCercania, proyectosCercanos, RADIO_ENTORNO_M, useProyectosEnMapa } from "@/components/admin/AvisoCercania";
 import { useDireccionDelMapa } from "@/components/admin/useDireccionDelMapa";
+import TextoBoton from "@/components/TextoBoton";
+import { avisar } from "@/components/Dialogos";
 import { actualizarEntorno, actualizarProyecto, getEntorno } from "@/services/proyecto.service";
 import { Proyecto } from "@/types/proyecto";
 import { CATEGORIAS_ENTORNO, CategoriaEntorno, EntornoProyecto } from "@/types/entorno";
@@ -78,7 +80,7 @@ export default function FormularioUbicacion({ proyecto, onGuardado }: { proyecto
                 return;
             }
             onGuardado({ ...proyecto, ...actualizado });
-            setMensaje({ tipo: 'ok', texto: 'Ubicación guardada' });
+            avisar('Ubicación guardada');
             if (cambiaUbicacion && latitud !== null) {
                 setEntorno(null);
                 void esperarEntorno();
@@ -151,7 +153,7 @@ export default function FormularioUbicacion({ proyecto, onGuardado }: { proyecto
 
             <button type="button" onClick={guardar} disabled={guardando}
                 className={`${PANEL_PRIMARIO} ${NORMAL}`}>
-                {guardando ? 'Guardando...' : 'Guardar ubicación'}
+                <TextoBoton ocupado={guardando} texto="Guardar ubicación" textoOcupado="Guardando…" />
             </button>
 
             {mensaje && <p role={mensaje.tipo === 'ok' ? 'status' : 'alert'} className={`text-sm ${mensaje.tipo === 'ok' ? 'text-green-700' : 'text-red-600'}`}>{mensaje.texto}</p>}

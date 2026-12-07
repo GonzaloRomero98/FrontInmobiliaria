@@ -126,7 +126,8 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
         || (normativaActual !== undefined && normativaActual.coefConstructibilidad == null && normativaActual.coefOcupacionSuelo == null);
 
     useEffect(()=>{
-        getProyectos().then(setProyectos).catch(()=> setError('no se pudo cargar los proyectos'));
+        // Un strip center solo tiene locales; la API rechaza un modelo en él.
+        getProyectos().then((lista) => setProyectos(lista.filter((p) => !p.esStripCenter))).catch(()=> setError('no se pudo cargar los proyectos'));
         getCaracteristicas().then(setCaracteristica).catch(()=>setError('no se puedo cargar las caracteristicas'));
     },[]);
 

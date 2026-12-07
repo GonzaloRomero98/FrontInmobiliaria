@@ -1,6 +1,7 @@
 'use client'
 
 import AvatarUsuario from "@/components/AvatarUsuario";
+import TextoBoton from "@/components/TextoBoton";
 import { CAMPO_PANEL, NORMAL, PANEL_PAGINA, PANEL_PRIMARIO, PANEL_SECUNDARIO, SUPERFICIE } from "@/lib/estilos";
 import { CargandoLista } from "@/components/panel/Tablero";
 import { obtenerUrlSubida, subirArchivo } from "@/services/s3.service";
@@ -170,7 +171,7 @@ function SeccionDatos({perfil, alCambiar}:{perfil:Usuario; alCambiar:(u:Usuario)
                 <p className="text-xs text-gray-500">El correo identifica tu cuenta; si necesitas cambiarlo, pídeselo a un administrador.</p>
                 <TextoAviso aviso={aviso} />
                 <button type="submit" disabled={guardando || sinCambios} className={`${ESTILO_BOTON} self-start`}>
-                    {guardando ? 'Guardando...' : 'Guardar'}
+                    <TextoBoton ocupado={guardando} texto="Guardar" textoOcupado="Guardando…" />
                 </button>
             </form>
         </section>
@@ -224,7 +225,7 @@ function SeccionContrasena(){
                 <p className="text-xs text-gray-500">Mínimo 10 caracteres, con mayúscula, minúscula y número.</p>
                 <TextoAviso aviso={aviso} />
                 <button type="submit" disabled={guardando} className={`${ESTILO_BOTON} self-start`}>
-                    {guardando ? 'Guardando...' : 'Cambiar contraseña'}
+                    <TextoBoton ocupado={guardando} texto="Cambiar contraseña" textoOcupado="Guardando…" />
                 </button>
             </form>
         </section>

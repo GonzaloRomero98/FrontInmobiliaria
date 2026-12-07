@@ -38,7 +38,8 @@ export function registrarEventoModelo(idModelo:string, tipo:TipoEventoModelo):vo
 export interface Seguimiento{
     solicitudes:{
         pendientes:number; nuevasHoy:number; nuevasSemana:number;
-        porContactar:{id:string; nombre:string; apellido:string; celular:string; creadoEn:string; visitaPreferida:string | null; modelo:string | null; proyecto:string | null}[];
+        // Una consulta por un local trae modelo "Local N", el strip center como proyecto y local = N.
+        porContactar:{id:string; nombre:string; apellido:string; celular:string; creadoEn:string; visitaPreferida:string | null; modelo:string | null; proyecto:string | null; local?:string}[];
     };
     visitas:{proximos7Dias:number; proximas:VisitaProxima[]};
     reservas:{
@@ -48,7 +49,7 @@ export interface Seguimiento{
     // Próximo contacto hoy o atrasado, las más atrasadas primero (máximo 5) y el total.
     paraLlamar:{
         total:number;
-        solicitudes:{id:string; nombre:string; apellido:string; celular:string; proximoContacto:string; modelo:string | null; proyecto:string | null}[];
+        solicitudes:{id:string; nombre:string; apellido:string; celular:string; proximoContacto:string; modelo:string | null; proyecto:string | null; local?:string}[];
     };
 }
 

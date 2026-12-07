@@ -15,7 +15,8 @@ import { PANEL_PAGINA, PANEL_PRIMARIO, PANEL_SECUNDARIO, PANEL_EXITO, NORMAL, CO
 const BANDEJA = '/secretario/solicitudes';
 
 function PorContactar({ solicitudes, ahora, alMarcar }: { solicitudes: Seguimiento['solicitudes']['porContactar']; ahora: number; alMarcar: (id: string) => Promise<void> }) {
-    const [marcando, setMarcando] = useState<string | null>(null);
+    // Varias a la vez: se puede marcar la siguiente sin esperar la anterior.
+    const [marcando, setMarcando] = useState<string[]>([]);
     if (solicitudes.length === 0) return <p className="text-sm text-gray-600">Todas las solicitudes están contactadas. ¡Bien!</p>;
     return (
         <ul className="divide-y divide-gray-100">
@@ -23,7 +24,7 @@ function PorContactar({ solicitudes, ahora, alMarcar }: { solicitudes: Seguimien
                 // Con más de 2 días sin respuesta se marca como atrasada, con ícono y texto además del color.
                 const atrasada = ahora - new Date(s.creadoEn).getTime() > DOS_DIAS_MS;
                 return (
-                    <li key={s.id} className="flex flex-col sm:flex-row sm:items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <li key={s.id} className={`flex flex-col sm:flex-row sm:items-center gap-3 py-3 first:pt-0 last:pb-0 transition-opacity duration-150 ease-salida ${marcando.includes(s.id) ? 'opacity-50' : ''}`}>
                         <div className="min-w-0 sm:flex-1">
                             <p className="font-semibold text-marca truncate">{s.nombre} {s.apellido}</p>
                             <p className="text-sm text-gray-600 truncate">{[s.modelo, s.proyecto].filter(Boolean).join(' · ')}</p>
@@ -40,12 +41,19 @@ function PorContactar({ solicitudes, ahora, alMarcar }: { solicitudes: Seguimien
                                 className={`${PANEL_EXITO} ${COMPACTO}`}>
                                 <MessageCircle className="w-4 h-4" aria-hidden />WhatsApp
                             </a>
-                            <Link href={`/secretario/cotizacion/${s.id}`} target="_blank"
-                                className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
-                                <FileText className="w-4 h-4" aria-hidden />Cotizar
-                            </Link>
-                            <button type="button" disabled={marcando === s.id}
-                                onClick={async () => { setMarcando(s.id); await alMarcar(s.id); setMarcando(null); }}
+                            {/* Los locales no se cotizan. */}
+                            {!s.local && (
+                                <Link href={`/secretario/cotizacion/${s.id}`} target="_blank"
+                                    className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
+                                    <FileText className="w-4 h-4" aria-hidden />Cotizar
+                                </Link>
+                            )}
+                            <button type="button" disabled={marcando.includes(s.id)}
+                                onClick={async () => {
+                                    setMarcando((ids) => [...ids, s.id]);
+                                    await alMarcar(s.id);
+                                    setMarcando((ids) => ids.filter((x) => x !== s.id));
+                                }}
                                 className={`${PANEL_PRIMARIO} ${COMPACTO}`}
                                 aria-label={`Marcar como contactada la solicitud de ${s.nombre} ${s.apellido}`}>
                                 <Check className="w-4 h-4" aria-hidden />Contactado
@@ -114,6 +122,12 @@ export default function InicioSecretaria() {
     async function alMarcar(id: string) {
         try {
             await marcarContactado(id);
+            // Sale de la lista apenas responde la API; la recarga completa trae la siguiente sin vaciar la pantalla.
+            setDatos((d) => d && { ...d, solicitudes: {
+                ...d.solicitudes,
+                pendientes: d.solicitudes.pendientes - 1,
+                porContactar: d.solicitudes.porContactar.filter((s) => s.id !== id),
+            } });
             window.dispatchEvent(new Event(EVENTO_SOLICITUDES_ACTUALIZADAS));
             await cargar();
         } catch {

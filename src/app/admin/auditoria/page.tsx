@@ -176,13 +176,14 @@ export default function Auditoria() {
             </form>
 
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            {cargando && <CargandoLista filas={6} alto="h-12" etiqueta="Cargando registros" />}
+            {cargando && registros.length === 0 && <CargandoLista filas={6} alto="h-12" etiqueta="Cargando registros" />}
             {!cargando && !error && registros.length === 0 && (
                 <p className="text-gray-500">{hayFiltros ? 'Ningún registro coincide con los filtros.' : 'Todavía no hay registros.'}</p>
             )}
 
-            {!cargando && registros.length > 0 && (
-                <div className={`${SUPERFICIE} overflow-x-auto px-4`}>
+            {/* Al paginar o filtrar quedan las filas anteriores atenuadas, igual que en la bandeja, para que la página no salte. */}
+            {registros.length > 0 && (
+                <div className={`${SUPERFICIE} overflow-x-auto px-4 transition-opacity duration-200 ${cargando ? 'opacity-60 delay-150' : ''}`} aria-busy={cargando}>
                     <table className="w-full border-collapse text-sm">
                         <thead>
                             <tr className="text-left border-b text-gray-500">

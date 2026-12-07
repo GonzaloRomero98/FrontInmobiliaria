@@ -67,8 +67,8 @@ export default function SubidaModelo3d({archivoSeleccionado, progreso = 0, subie
                     {subiendo && (
                         <div className="px-3 pb-3 flex flex-col gap-1.5">
                             <span className="text-xs font-medium text-marca">Subiendo modelo 3D… {Math.round(progreso)} %</span>
-                            <div className="w-full h-1.5 rounded-full bg-marca/10">
-                                <div className="h-1.5 rounded-full bg-marca transition-all" style={{width:`${progreso}%`}} />
+                            <div className="w-full h-1.5 rounded-full bg-marca/10 overflow-hidden">
+                                <div className="h-full origin-left bg-marca transition-transform duration-300 ease-out motion-reduce:transition-none" style={{transform:`scaleX(${progreso / 100})`}} />
                             </div>
                         </div>
                     )}
