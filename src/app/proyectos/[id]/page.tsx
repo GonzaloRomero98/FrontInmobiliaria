@@ -5,7 +5,8 @@ import ModeloCasaCard from "@/components/ModeloCasaCard";
 import BotonWhatsApp from "@/components/BotonWhatsApp";
 import EntornoProyecto from "@/components/EntornoProyecto";
 import FichaNormativa from "@/components/FichaNormativa";
-import { getEntorno, getNormativa, getProyectoPorId } from "@/services/proyecto.service";
+import LocalesStripCenter from "@/components/LocalesStripCenter";
+import { getEntorno, getLocalesPublicos, getNormativa, getProyectoPorId } from "@/services/proyecto.service";
 import { getModeloCasa } from "@/services/modeloCasa.service";
 import EtapaEntrega from "@/components/EtapaEntrega";
 import SalaVentas from "@/components/SalaVentas";
@@ -32,9 +33,12 @@ const obtenerProyecto = cache(async (id: string) => {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const proyecto = await obtenerProyecto((await params).id);
     if (!proyecto) return { title: 'Proyecto no encontrado' };
-    const descripcion = proyecto.descripcion || `Proyecto inmobiliario en ${proyecto.ciudad.nombre}, ${proyecto.ciudad.region.nombre}.`;
+    const enArriendo = `Locales en arriendo en ${proyecto.ciudad.nombre}`;
+    const descripcion = proyecto.descripcion || (proyecto.esStripCenter
+        ? `${enArriendo}, ${proyecto.ciudad.region.nombre}.`
+        : `Proyecto inmobiliario en ${proyecto.ciudad.nombre}, ${proyecto.ciudad.region.nombre}.`);
     return {
-        title: `${proyecto.nombre} en ${proyecto.ciudad.nombre}`,
+        title: proyecto.esStripCenter ? `${enArriendo}: ${proyecto.nombre}` : `${proyecto.nombre} en ${proyecto.ciudad.nombre}`,
         description: descripcion,
         alternates: { canonical: `/proyectos/${proyecto.id}` },
         openGraph: {
@@ -52,9 +56,13 @@ export default async function ProyectoDetalle({ params }: { params: Promise<{ id
 
     const tieneUbicacion = proyecto.latitud !== null && proyecto.longitud !== null;
     // La normativa y el entorno son opcionales. Si fallan, la ficha se muestra sin esas secciones.
-    const [modelos, normativa, entorno, uf] = await Promise.all([
-        getModeloCasa(id),
-        getNormativa(id).catch(() => null),
+    const strip = proyecto.esStripCenter;
+    const [modelos, locales, normativa, entorno, uf] = await Promise.all([
+        // Un strip center no tiene modelos: solo locales.
+        strip ? [] : getModeloCasa(id),
+        strip ? getLocalesPublicos(id) : [],
+        // La normativa es de viviendas: un strip center no la muestra.
+        strip ? null : getNormativa(id).catch(() => null),
         tieneUbicacion ? getEntorno(id).catch(() => null) : Promise.resolve(null),
         obtenerValorUF(),
     ]);
@@ -79,14 +87,21 @@ export default async function ProyectoDetalle({ params }: { params: Promise<{ id
                     )}
                     {proyecto.descripcion && <p className="text-gray-700 leading-relaxed max-w-prose">{proyecto.descripcion}</p>}
                     <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 text-center">
+                        {locales.length > 0 && (
+                            <a href="#locales" className={`${BOTON_PRIMARIO} min-h-12 px-5`}>
+                                Ver {plural(locales.length, 'local', 'locales')}
+                            </a>
+                        )}
                         {modelos.length > 0 && (
                             <a href="#modelos" className={`${BOTON_PRIMARIO} min-h-12 px-5`}>
                                 Ver {plural(modelos.length, 'modelo', 'modelos')}
                             </a>
                         )}
-                        <BotonWhatsApp mensaje={`Hola, me interesa el proyecto ${proyecto.nombre} en ${proyecto.ciudad.nombre}.`} />
+                        <BotonWhatsApp mensaje={strip
+                            ? `Hola, me interesa arrendar un local en ${proyecto.nombre}, ${proyecto.ciudad.nombre}.`
+                            : `Hola, me interesa el proyecto ${proyecto.nombre} en ${proyecto.ciudad.nombre}.`} />
                         {(tieneUbicacion || proyecto.salaDireccion) && (
-                            <a href="#ubicacion" className={`${BOTON_SECUNDARIO} min-h-12 px-5`}>Ubicación y sala de ventas</a>
+                            <a href="#ubicacion" className={`${BOTON_SECUNDARIO} min-h-12 px-5`}>{strip ? 'Ubicación' : 'Ubicación y sala de ventas'}</a>
                         )}
                     </div>
                 </div>
@@ -98,6 +113,7 @@ export default async function ProyectoDetalle({ params }: { params: Promise<{ id
                 )}
             </section>
 
+            {strip ? <LocalesStripCenter proyecto={proyecto} locales={locales} /> : (
             <section id="modelos" className="flex flex-col gap-4 scroll-mt-6">
                 <h2 className="text-2xl font-bold">Modelos disponibles</h2>
                 {modelos.length === 0 ? (
@@ -110,6 +126,7 @@ export default async function ProyectoDetalle({ params }: { params: Promise<{ id
                     </div>
                 )}
             </section>
+            )}
 
             {tieneUbicacion ? (
                 <EntornoProyecto nombre={proyecto.nombre} latitud={proyecto.latitud!} longitud={proyecto.longitud!} datos={entorno}
@@ -122,3 +139,4 @@ export default async function ProyectoDetalle({ params }: { params: Promise<{ id
         </main>
     );
 }
+

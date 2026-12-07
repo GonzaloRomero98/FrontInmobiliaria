@@ -1,7 +1,10 @@
 // Clases compartidas del sitio público, para que botones, tarjetas y etiquetas se vean iguales en todas las páginas.
 // El tamaño (alto y padding) se agrega donde se usan, porque Tailwind no resuelve bien dos clases de alto en la misma lista.
 
-const ESTADOS = "transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed";
+// Al presionar, el botón se achica apenas: confirma que recibió el toque. Deshabilitado no reacciona.
+export const PRESION = "motion-safe:active:not-disabled:scale-[0.97]";
+
+const ESTADOS = `transition duration-150 ease-salida motion-reduce:transition-none ${PRESION} disabled:opacity-50 disabled:cursor-not-allowed`;
 
 // Acción principal de la página: buscar, agendar visita.
 export const BOTON_PRIMARIO = `inline-flex items-center justify-center gap-2 rounded-xl bg-acento text-white font-semibold shadow-sm hover:bg-acento-oscuro disabled:hover:bg-acento ${ESTADOS}`;

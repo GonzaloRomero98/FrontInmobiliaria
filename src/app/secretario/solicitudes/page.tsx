@@ -1,7 +1,7 @@
 'use client'
 
 import { enlaceWhatsApp, formatearFechaHora } from "@/lib/formato";
-import { descargarSolicitudesCsv, EVENTO_SOLICITUDES_ACTUALIZADAS, FiltroSolicitud, getSolicitudes, marcarContactado, Solicitud } from "@/services/solicitud.service";
+import { descargarSolicitudesCsv, destinoSolicitud, EVENTO_SOLICITUDES_ACTUALIZADAS, FiltroSolicitud, getSolicitudes, marcarContactado, Solicitud } from "@/services/solicitud.service";
 import { Reserva } from "@/types/reserva";
 import { CLAVE_ULTIMA_BANDEJA, COLOR_VISITA, ETIQUETA_ETAPA, ETIQUETA_ORIGEN, ETIQUETA_VISITA, PILDORA, textoMotivo, TONO_ETAPA, visitaAbierta } from "@/types/solicitud";
 import { avisar } from "@/components/Dialogos";
@@ -9,13 +9,17 @@ import { CargandoLista, DOS_DIAS_MS, hace, Vacio } from "@/components/panel/Tabl
 import { fechaVisitaCorta, textoProximoContacto } from "@/lib/horarioSala";
 import { Clock, Phone, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import TextoBoton from "@/components/TextoBoton";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { COMPACTO, NORMAL, PANEL_EXITO, PANEL_PAGINA, PANEL_PRIMARIO, PANEL_SECUNDARIO, SUPERFICIE, TONO, CAMPO_PANEL } from "@/lib/estilos";
+import { COMPACTO, NORMAL, PANEL_EXITO, PANEL_PAGINA, PANEL_PRIMARIO, PANEL_SECUNDARIO, SUPERFICIE, TONO, CAMPO_PANEL, PRESION } from "@/lib/estilos";
 
 type Filtro = FiltroSolicitud;
 
 const POR_PAGINA = 20;
+
+// Fila que se está marcando como contactada.
+const ATENUAR = "transition-opacity duration-150 ease-salida";
 
 const FILTROS: { valor: Filtro; etiqueta: string }[] = [
     { valor: 'pendientes', etiqueta: 'Pendientes' },
@@ -59,6 +63,7 @@ function BandejaSolicitudes() {
     const [total, setTotal] = useState(0);
     const [pendientes, setPendientes] = useState(0);
     const [recarga, setRecarga] = useState(0);
+    const [marcando, setMarcando] = useState<string[]>([]);
     // Se toma al cargar (no al renderizar) para calcular atrasos y visitas pasadas.
     const [ahora, setAhora] = useState(0);
 
@@ -116,13 +121,22 @@ function BandejaSolicitudes() {
         setPagina(1);
     }
 
+    // La fila se atenúa y su botón se desactiva al instante. En Pendientes sale de la lista sin esperar la recarga.
     async function handleMarcarContactado(id: string) {
+        setMarcando((ids) => [...ids, id]);
         try {
             await marcarContactado(id);
+            if (filtro === 'pendientes') {
+                setSolicitudes((lista) => lista.filter((s) => s.id !== id));
+                setPendientes((n) => n - 1);
+                setTotal((n) => n - 1);
+            }
             setRecarga((n) => n + 1);
             window.dispatchEvent(new Event(EVENTO_SOLICITUDES_ACTUALIZADAS));
         } catch {
             avisar('No se pudo actualizar el estado', { error: true });
+        } finally {
+            setMarcando((ids) => ids.filter((x) => x !== id));
         }
     }
 
@@ -192,13 +206,13 @@ function BandejaSolicitudes() {
             Abrir ficha<span className="sr-only"> de {soli.nombre} {soli.apellido}</span>
         </Link>
     ) : (
-        <button type="button" onClick={() => handleMarcarContactado(soli.id)} className={`${PANEL_PRIMARIO} ${COMPACTO}`}
+        <button type="button" onClick={() => handleMarcarContactado(soli.id)} disabled={marcando.includes(soli.id)} className={`${PANEL_PRIMARIO} ${COMPACTO}`}
             aria-label={`Marcar como contactada la solicitud de ${soli.nombre} ${soli.apellido}`}>
             Marcar contactado
         </button>
     );
 
-    const whatsapp = (soli: Solicitud) => enlaceWhatsApp({ ...soli, modelo: soli.modeloCasa?.nombreModelo, proyecto: soli.modeloCasa?.proyecto.nombre });
+    const whatsapp = (soli: Solicitud) => enlaceWhatsApp({ ...soli, ...destinoSolicitud(soli) });
 
     const textoVacio = buscar ? `Ninguna solicitud de esta vista coincide con «${buscar}».`
         : filtro === 'todas' ? 'Todavía no hay solicitudes.' : filtro === 'pendientes' ? 'No hay solicitudes pendientes.'
@@ -228,7 +242,7 @@ function BandejaSolicitudes() {
                             type="button"
                             aria-pressed={filtro === valor}
                             onClick={() => cambiarFiltro(valor)}
-                            className={`inline-flex items-center max-md:min-h-11 text-sm px-3 py-1.5 rounded-full border ${filtro === valor ? 'bg-marca text-white border-marca' : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-50'}`}
+                            className={`inline-flex items-center max-md:min-h-11 text-sm px-3 py-1.5 rounded-full border transition duration-150 ease-salida ${PRESION} ${filtro === valor ? 'bg-marca text-white border-marca' : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-50'}`}
                         >
                             {etiqueta}{valor === 'pendientes' && ` (${pendientes})`}
                         </button>
@@ -236,7 +250,7 @@ function BandejaSolicitudes() {
                 </div>
                 <button type="button" onClick={handleExportar} disabled={exportando}
                     className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
-                    {exportando ? 'Exportando…' : 'Descargar CSV para Excel (todas)'}
+                    <TextoBoton ocupado={exportando} texto="Descargar CSV para Excel (todas)" textoOcupado="Exportando…" />
                 </button>
             </div>
 
@@ -253,19 +267,20 @@ function BandejaSolicitudes() {
             )}
 
             {filas.length > 0 && (
-                <div className={cargando ? 'opacity-60' : ''} aria-busy={cargando}>
+                // Se atenúa solo si la carga pasa de 150 ms; así una respuesta rápida no hace parpadear la lista.
+                <div className={`transition-opacity duration-200 ${cargando ? 'opacity-60 delay-150' : ''}`} aria-busy={cargando}>
                     {/* Celular: una tarjeta por solicitud con lo necesario para decidir y actuar. */}
                     <ul className="md:hidden flex flex-col gap-3">
                         {filas.map((fila) => {
                             const { soli } = fila;
                             return (
-                                <li key={soli.id} className={`${SUPERFICIE} p-4 flex flex-col gap-3`}>
+                                <li key={soli.id} className={`${SUPERFICIE} p-4 flex flex-col gap-3 ${ATENUAR} ${marcando.includes(soli.id) ? 'opacity-50' : ''}`}>
                                     <div className="min-w-0">
                                         <Link href={`/secretario/solicitudes/${soli.id}`} className="font-semibold text-marca underline underline-offset-2 hover:no-underline">
                                             {soli.nombre} {soli.apellido}
                                         </Link>
                                         <p className="text-sm text-gray-600">
-                                            {soli.modeloCasa ? `${soli.modeloCasa.nombreModelo} · ${soli.modeloCasa.proyecto.nombre}` : 'Sin modelo'}
+                                            {soli.modeloCasa || soli.local ? `${destinoSolicitud(soli).modelo} · ${destinoSolicitud(soli).proyecto}` : 'Sin modelo'}
                                             {soli.origen !== 'WEB' && ` · ${ETIQUETA_ORIGEN[soli.origen]}`}
                                         </p>
                                     </div>
@@ -295,7 +310,7 @@ function BandejaSolicitudes() {
                                 <tr className="text-left border-b text-sm text-gray-600">
                                     <th scope="col" className="py-2 pr-4">Fecha</th>
                                     <th scope="col" className="py-2 pr-4">Cliente</th>
-                                    <th scope="col" className="py-2 pr-4">Modelo</th>
+                                    <th scope="col" className="py-2 pr-4">Modelo o local</th>
                                     <th scope="col" className="py-2 pr-4">Visita</th>
                                     <th scope="col" className="py-2 pr-4">Estado</th>
                                     <th scope="col" className="py-2 pr-4"><span className="sr-only">Acción</span></th>
@@ -305,7 +320,7 @@ function BandejaSolicitudes() {
                                 {filas.map((fila) => {
                                     const { soli } = fila;
                                     return (
-                                        <tr key={soli.id} className="border-b last:border-b-0 text-sm align-top">
+                                        <tr key={soli.id} className={`border-b last:border-b-0 text-sm align-top ${ATENUAR} ${marcando.includes(soli.id) ? 'opacity-50' : ''}`}>
                                             <td className="py-3 pr-4 whitespace-nowrap">
                                                 <div className="flex flex-col gap-1">
                                                     <span className="text-gray-600">{new Date(soli.creadoEn).toLocaleDateString('es-CL')}</span>
@@ -325,7 +340,7 @@ function BandejaSolicitudes() {
                                                 </div>
                                             </td>
                                             <td className="py-3 pr-4">
-                                                {soli.modeloCasa ? <>{soli.modeloCasa.nombreModelo}<span className="block text-xs text-gray-600">{soli.modeloCasa.proyecto.nombre}</span></> : '-'}
+                                                {soli.modeloCasa || soli.local ? <>{destinoSolicitud(soli).modelo}<span className="block text-xs text-gray-600">{destinoSolicitud(soli).proyecto}</span></> : '-'}
                                             </td>
                                             <td className="py-3 pr-4 whitespace-nowrap">
                                                 {soli.visitaPreferida && soli.visitaEstado ? (

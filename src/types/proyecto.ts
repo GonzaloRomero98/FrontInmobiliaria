@@ -1,4 +1,5 @@
 import { Ciudad } from "./ubicacion";
+import type { Moneda } from "./modeloCasa";
 import type { HorariosSala } from "@/lib/horarioSala";
 
 export type EtapaProyecto = 'EN_VERDE' | 'EN_BLANCO' | 'ENTREGA_INMEDIATA';
@@ -32,8 +33,30 @@ export interface Proyecto{
     salaLatitud: number | null;
     salaLongitud: number | null;
     activo:boolean;
+    // Fila de locales comerciales en arriendo. Se fija al crear.
+    esStripCenter:boolean;
+    planoUrl: string | null;
     creadoEn:string;
     ciudad:Ciudad;
+}
+
+export type EstadoLocal = 'DISPONIBLE' | 'ARRENDADO';
+
+export const ETIQUETA_ESTADO_LOCAL: Record<EstadoLocal, string> = {
+    DISPONIBLE: 'Disponible',
+    ARRENDADO: 'Arrendado',
+};
+
+export interface LocalInput{
+    numero:string;
+    superficie:number;
+    renta:number;
+    moneda:Moneda;
+}
+
+export interface Local extends LocalInput{
+    id:string;
+    estado:EstadoLocal;
 }
 
 export interface CrearPoyectoInput{
@@ -53,6 +76,8 @@ export interface CrearPoyectoInput{
     salaLatitud?: number | null;
     salaLongitud?: number | null;
     confirmarCercania?: boolean;
+    esStripCenter?: boolean;
+    planoUrl?: string | null;
 }
 
 // Enlace de Google Maps sin API ni clave. Usa las coordenadas si existen.
@@ -61,4 +86,4 @@ export function urlComoLlegar(p: Pick<Proyecto, 'salaDireccion' | 'salaLatitud' 
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}`;
 }
 
-export type ActualizarProyectoInput = Partial<CrearPoyectoInput>;
+export type ActualizarProyectoInput = Partial<Omit<CrearPoyectoInput, 'esStripCenter'>>;

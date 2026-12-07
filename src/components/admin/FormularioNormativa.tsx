@@ -8,6 +8,7 @@ import { guardarNormativa } from "@/services/proyecto.service";
 import { Normativa, NormativaInput, Riesgo, RIESGOS } from "@/types/normativa";
 import { SUPERFICIE, PANEL_PRIMARIO, NORMAL, CAMPO_PANEL } from "@/lib/estilos";
 import { avisar } from "@/components/Dialogos";
+import TextoBoton from "@/components/TextoBoton";
 import { formatearNumero } from "@/lib/formato";
 
 const numeroOpcional = (min: number, max: number) => z.string().refine(
@@ -78,7 +79,7 @@ export default function FormularioNormativa({ idProyecto, normativa }: { idProye
         };
         try {
             const { modelosQueExceden } = await guardarNormativa(idProyecto, datos);
-            setMensaje({ tipo: 'ok', texto: 'Normativa guardada. Ya se muestra en la ficha del proyecto.' });
+            avisar('Normativa guardada. Ya se muestra en la ficha del proyecto.');
             if (modelosQueExceden.length > 0) {
                 const lista = modelosQueExceden.map((m) => `${m.nombreModelo} (+${formatearNumero(m.exceso)} m²)`).join(', ');
                 avisar(`Con esta normativa exceden el máximo construido: ${lista}. Revisa esos modelos.`, { error: true });
@@ -183,7 +184,7 @@ export default function FormularioNormativa({ idProyecto, normativa }: { idProye
             {mensaje && <p role={mensaje.tipo === 'ok' ? 'status' : 'alert'} className={`text-sm ${mensaje.tipo === 'ok' ? 'text-green-700' : 'text-red-600'}`}>{mensaje.texto}</p>}
 
             <button type="submit" disabled={isSubmitting} className={`${PANEL_PRIMARIO} ${NORMAL}`}>
-                {isSubmitting ? 'Guardando...' : 'Guardar normativa'}
+                <TextoBoton ocupado={isSubmitting} texto="Guardar normativa" textoOcupado="Guardando…" />
             </button>
         </form>
     );

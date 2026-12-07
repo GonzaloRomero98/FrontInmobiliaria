@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { PRESION } from "@/lib/estilos";
+import TextoBoton from "@/components/TextoBoton";
 
 // Reemplaza confirm(), prompt() y alert() con el estilo del sitio.
 // Se monta una vez en el layout y se usa con await confirmar({...}) y avisar(...).
@@ -103,7 +105,7 @@ function VentanaDialogo({ dialogo }: { dialogo: Dialogo }) {
 
     return (
         <dialog ref={ref} aria-labelledby={idTitulo} onCancel={(e) => { e.preventDefault(); if (!ocupado) cerrarDialogo(null); }}
-            className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl p-0 shadow-xl backdrop:bg-black/40">
+            className="entra-dialogo m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl p-0 shadow-xl backdrop:bg-black/40">
             <form onSubmit={enviar} className="flex flex-col gap-4 p-5">
                 <h2 id={idTitulo} className="text-lg font-semibold">{dialogo.titulo}</h2>
                 {dialogo.mensaje && <div className="text-sm text-gray-700 flex flex-col gap-2">{dialogo.mensaje}</div>}
@@ -118,12 +120,12 @@ function VentanaDialogo({ dialogo }: { dialogo: Dialogo }) {
                 {/* Cancelar va primero porque recibe el foco inicial, así un Enter no confirma por accidente. */}
                 <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => cerrarDialogo(null)} disabled={ocupado}
-                        className="border border-borde-campo rounded-lg px-4 py-2 font-medium hover:bg-gray-50 disabled:opacity-50">
+                        className={`border border-borde-campo rounded-lg px-4 py-2 font-medium hover:bg-gray-50 disabled:opacity-50 transition duration-150 ease-salida ${PRESION}`}>
                         Cancelar
                     </button>
                     <button type="submit" disabled={ocupado}
-                        className={`rounded-lg px-4 py-2 font-medium text-white disabled:opacity-50 ${dialogo.peligroso ? 'bg-red-600 hover:bg-red-700' : 'bg-marca hover:bg-marca/90'}`}>
-                        {ocupado ? 'Procesando…' : dialogo.boton}
+                        className={`rounded-lg px-4 py-2 font-medium text-white disabled:opacity-50 transition duration-150 ease-salida ${PRESION} ${dialogo.peligroso ? 'bg-red-600 hover:bg-red-700' : 'bg-marca hover:bg-marca/90'}`}>
+                        <TextoBoton ocupado={ocupado} texto={dialogo.boton} textoOcupado="Procesando…" />
                     </button>
                 </div>
             </form>
@@ -144,7 +146,7 @@ function TarjetaAviso({ aviso }: { aviso: Aviso }) {
         <div role={aviso.error ? 'alert' : 'status'}
             onMouseEnter={() => setPausado(true)} onMouseLeave={() => setPausado(false)}
             onFocus={() => setPausado(true)} onBlur={() => setPausado(false)}
-            className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm shadow-lg ${aviso.error ? 'bg-red-700 text-white' : 'bg-gray-900 text-white'}`}>
+            className={`entra-aviso flex items-center gap-3 rounded-lg px-4 py-3 text-sm shadow-lg ${aviso.error ? 'bg-red-700 text-white' : 'bg-gray-900 text-white'}`}>
             <p className="flex-1">{aviso.texto}</p>
             {aviso.accion && (
                 <button type="button" onClick={() => { quitarAviso(aviso.id); aviso.accion!.alHacer(); }}

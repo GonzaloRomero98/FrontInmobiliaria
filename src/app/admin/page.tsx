@@ -70,7 +70,8 @@ function SolicitudesPorSemana({ semanas }: { semanas: Metricas['solicitudes']['p
                     const actual = i === semanas.length - 1;
                     return (
                         <div key={s.semana} className="flex-1 h-full flex flex-col justify-end items-center group" title={`Semana del ${etiqueta(s.semana)}: ${s.solicitudes}`}>
-                            <span className={`text-xs font-semibold text-marca tabular-nums mb-1 ${actual ? '' : 'opacity-0 group-hover:opacity-100'}`}>{s.solicitudes}</span>
+                            {/* Visible siempre: con hover no se podía leer en el celular. La semana actual resalta en color marca. */}
+                            <span className={`text-xs font-semibold tabular-nums mb-1 ${actual ? 'text-marca' : 'text-gray-600'}`}>{s.solicitudes}</span>
                             <span className="w-full rounded-t" style={{ height: `${(s.solicitudes / maximo) * 100}%`, minHeight: s.solicitudes ? 4 : 0, background: actual ? 'var(--color-marca)' : COLOR_SEMANA }} />
                         </div>
                     );

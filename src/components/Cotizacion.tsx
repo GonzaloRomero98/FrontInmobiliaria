@@ -97,13 +97,24 @@ export default function Cotizacion({ idSolicitud, idCotizacion, uf: ufDelDia }: 
 
     useEffect(() => {
         // El título se usa como nombre del archivo al guardar como PDF.
-        if (solicitud) document.title = `Cotización ${solicitud.modeloCasa.nombreModelo} - ${solicitud.nombre} ${solicitud.apellido}`;
+        if (solicitud?.modeloCasa) document.title = `Cotización ${solicitud.modeloCasa.nombreModelo} - ${solicitud.nombre} ${solicitud.apellido}`;
     }, [solicitud]);
 
     if (error) return <main className="max-w-3xl mx-auto px-4 py-10 text-red-700"><p role="alert">{error}</p></main>;
     if (!solicitud) return <main className="max-w-3xl mx-auto px-4 py-10"><CargandoLista filas={3} alto="h-20" etiqueta="Cargando la cotización" /></main>;
 
     const modelo = solicitud.modeloCasa;
+    // La API rechaza cotizar un local; aquí se explica en vez de mostrar el formulario.
+    if (!modelo) return (
+        <main className="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-3">
+            <p role="alert" className="font-medium">Los locales no se cotizan.</p>
+            <p className="text-sm text-gray-600">Cuando el arriendo se cierre, marca el local como arrendado en Locales.</p>
+            <div className="flex flex-wrap gap-4 text-sm">
+                <Link href={`/secretario/solicitudes/${idSolicitud}`} className="underline">← Ficha de {solicitud.nombre} {solicitud.apellido}</Link>
+                <Link href="/secretario/locales" className="underline">Ir a Locales</Link>
+            </div>
+        </main>
+    );
     const { proyecto } = modelo;
     const d = emitida?.datos;
     const { pie, tasa, plazo, validez, nota } = d ?? condiciones;

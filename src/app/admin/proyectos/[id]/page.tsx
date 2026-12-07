@@ -8,6 +8,7 @@ import FormularioUbicacion from "@/components/admin/FormularioUbicacion";
 import FormularioDatosProyecto from "@/components/admin/FormularioDatosProyecto";
 import FormularioNormativa from "@/components/admin/FormularioNormativa";
 import FormularioSalaVentas from "@/components/admin/FormularioSalaVentas";
+import LocalesProyecto from "@/components/admin/LocalesProyecto";
 import { getNormativa, getProyectoPorId } from "@/services/proyecto.service";
 import { Proyecto } from "@/types/proyecto";
 import { Normativa } from "@/types/normativa";
@@ -22,8 +23,12 @@ export default function EditarProyecto() {
 
     useEffect(() => {
         let cancelado = false;
-        Promise.all([getProyectoPorId(id), getNormativa(id)])
-            .then(([p, n]) => { if (!cancelado) { setProyecto(p); setNormativa(n); } })
+        // Un strip center no tiene normativa: no se pide, para no dejar un 404 en la consola.
+        getProyectoPorId(id)
+            .then(async (p) => {
+                const n = p.esStripCenter ? null : await getNormativa(id);
+                if (!cancelado) { setProyecto(p); setNormativa(n); }
+            })
             .catch(() => { if (!cancelado) setError('No se pudo cargar el proyecto'); })
             .finally(() => { if (!cancelado) setCargando(false); });
         return () => { cancelado = true; };
@@ -45,9 +50,13 @@ export default function EditarProyecto() {
             </div>
 
             <FormularioDatosProyecto proyecto={proyecto} onGuardado={setProyecto} />
+            {proyecto.esStripCenter && <LocalesProyecto idProyecto={proyecto.id} />}
             <FormularioUbicacion proyecto={proyecto} onGuardado={setProyecto} />
-            <FormularioSalaVentas proyecto={proyecto} onGuardado={setProyecto} />
-            <FormularioNormativa idProyecto={proyecto.id} normativa={normativa} />
+            {/* Un strip center no tiene sala de ventas ni normativa (es de viviendas). */}
+            {!proyecto.esStripCenter && <>
+                <FormularioSalaVentas proyecto={proyecto} onGuardado={setProyecto} />
+                <FormularioNormativa idProyecto={proyecto.id} normativa={normativa} />
+            </>}
             </div>
         </main>
     );

@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import { ModeloCasa } from "@/types/modeloCasa";
 import { CotizacionEmitida, CrearSolicitudInput, CrearSolicitudPanelInput, EstadoVisita, EtapaSolicitud, MotivoDescarte, NotaSolicitud, OrigenSolicitud } from "@/types/solicitud";
 import { Reserva } from "@/types/reserva";
+import { Local, Proyecto } from "@/types/proyecto";
 
 export interface Solicitud{
     id: string;
@@ -15,7 +16,9 @@ export interface Solicitud{
     visitaEstado: EstadoVisita | null;
     origen: OrigenSolicitud;
     creadoEn: string;
-    modeloCasa: ModeloCasa;
+    // Una solicitud es por un modelo o por un local de strip center.
+    modeloCasa: ModeloCasa | null;
+    local: (Local & { proyecto: Proyecto }) | null;
     reservas: Reserva[];
     etapa: EtapaSolicitud;
     // "AAAA-MM-DD"
@@ -24,6 +27,11 @@ export interface Solicitud{
     motivoDescarte: MotivoDescarte | null;
     motivoDescarteDetalle: string | null;
 }
+
+// Qué consultó: un modelo de un proyecto o un local de un strip center ("Local 3"). Calza con enlaceWhatsApp.
+export const destinoSolicitud = (s: Pick<Solicitud, 'modeloCasa' | 'local'>) => s.local
+    ? { modelo: `Local ${s.local.numero}`, proyecto: s.local.proyecto.nombre, local: s.local.numero }
+    : { modelo: s.modeloCasa?.nombreModelo ?? null, proyecto: s.modeloCasa?.proyecto.nombre ?? null, local: null };
 
 export async function crearSolicitud(dataForm: CrearSolicitudInput) {
     const {data: response} = await api.post('/solicitudes',dataForm);

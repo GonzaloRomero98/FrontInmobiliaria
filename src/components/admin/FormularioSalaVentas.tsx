@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { SelectorUbicacion } from "@/components/mapas";
+import TextoBoton from "@/components/TextoBoton";
+import { avisar } from "@/components/Dialogos";
 import { actualizarProyecto } from "@/services/proyecto.service";
 import { ActualizarProyectoInput, Proyecto } from "@/types/proyecto";
 import { DiaSemana, HorariosSala, horasEntre, SEMANA, textoHorario } from "@/lib/horarioSala";
@@ -28,7 +30,7 @@ export default function FormularioSalaVentas({ proyecto, onGuardado }: { proyect
         try {
             const actualizado = await actualizarProyecto(proyecto.id, datos);
             onGuardado({ ...proyecto, ...actualizado });
-            setMensaje({ tipo: 'ok', texto });
+            avisar(texto);
         } catch {
             setMensaje({ tipo: 'error', texto: 'No se pudo guardar la sala de ventas' });
         } finally {
@@ -138,7 +140,7 @@ export default function FormularioSalaVentas({ proyecto, onGuardado }: { proyect
             <div className="flex gap-2">
                 <button type="button" onClick={guardarSala} disabled={guardando}
                     className={`flex-1 ${PANEL_PRIMARIO} ${NORMAL}`}>
-                    {guardando ? 'Guardando...' : 'Guardar sala de ventas'}
+                    <TextoBoton ocupado={guardando} texto="Guardar sala de ventas" textoOcupado="Guardando…" />
                 </button>
                 {proyecto.salaDireccion && (
                     <button type="button" onClick={quitarSala} disabled={guardando}

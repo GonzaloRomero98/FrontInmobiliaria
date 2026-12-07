@@ -15,7 +15,7 @@ export const api = axios.create({
     headers: typeof window === 'undefined' && process.env.SSR_CLAVE ? {'x-ssr-clave': process.env.SSR_CLAVE} : {},
 });
 
-const RUTAS_CATALOGO = /^\/(proyectos|modeloCasa|caracteristicas)\b/;
+const RUTAS_CATALOGO = /^\/(proyectos|modeloCasa|caracteristicas|locales)\b/;
 api.interceptors.response.use(async (respuesta)=>{
     const {method, url} = respuesta.config;
     if(typeof window !== 'undefined' && method !== 'get' && url && RUTAS_CATALOGO.test(url)){
