@@ -48,13 +48,13 @@ export default function Caracteristicas(){
                     <input
                         value={nombre}
                         onChange={(e) => setNombre(e.target.value)}
-                        placeholder="Ej: Piscina"
+                        placeholder="Ej.: Piscina"
                         maxLength={150}
                         className={CAMPO_PANEL}
                     />
                 </label>
                 <button type="submit" disabled={guardando || !nombre.trim()} className={`${PANEL_PRIMARIO} ${NORMAL}`}>
-                    {guardando ? 'Agregando...' : 'Agregar'}
+                    {guardando ? 'Agregando…' : 'Agregar'}
                 </button>
             </form>
             {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}

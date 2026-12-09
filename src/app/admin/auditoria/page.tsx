@@ -118,7 +118,7 @@ export default function Auditoria() {
                     </div>
                     <button type="button" onClick={verificar} disabled={verificando}
                         className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
-                        {verificando ? 'Verificando...' : 'Verificar integridad'}
+                        {verificando ? 'Verificando…' : 'Verificar integridad'}
                     </button>
                 </div>
                 {verificacion && (
@@ -148,7 +148,7 @@ export default function Auditoria() {
             <form onSubmit={filtrar} className="flex flex-wrap items-end gap-3 mb-4" aria-label="Filtrar auditoría">
                 <label className="flex flex-col gap-1 text-sm">
                     Usuario (correo)
-                    <input value={borrador.correo} onChange={(e) => cambiar('correo', e.target.value)} placeholder="ej: ana@" maxLength={100} className={campo} />
+                    <input value={borrador.correo} onChange={(e) => cambiar('correo', e.target.value)} placeholder="Ej.: ana@" maxLength={100} className={campo} />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
                     Módulo

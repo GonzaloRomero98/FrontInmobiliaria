@@ -60,7 +60,7 @@ export default function MenuUsuario(){
     }, [abierto]);
 
     if(!rolCookie){
-        return <Link href="/login" className="inline-flex items-center min-h-11 text-gray-600 hover:underline">Ingresar</Link>;
+        return <Link href="/login" className="inline-flex items-center min-h-11 text-gray-600 hover:underline">Iniciar sesión</Link>;
     }
 
     const nombre = perfil?.nombre ?? 'Mi cuenta';

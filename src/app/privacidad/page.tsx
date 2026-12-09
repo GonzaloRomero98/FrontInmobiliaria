@@ -89,7 +89,7 @@ export default function PoliticaPrivacidad() {
                 <p>
                     Si inicias sesión, usamos dos cookies técnicas necesarias para mantenerla abierta: una
                     con tu credencial de acceso y otra con tu tipo de cuenta. Se borran al cerrar sesión o
-                    al cerrar el navegador, y la sesión vence a las 8 horas. Sin ellas no es posible
+                    al cerrar el navegador, y la sesión vence 8 horas después de iniciarla. Sin ellas no es posible
                     ingresar, por eso no requieren tu aceptación.
                 </p>
                 <p>
