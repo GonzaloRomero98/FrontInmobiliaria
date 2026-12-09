@@ -1,7 +1,8 @@
 import { isAxiosError } from "axios";
 
-// NestJS envía el error como texto o como lista de errores de validación.
+// NestJS envía las reglas de negocio como texto y las validaciones como lista, a veces en inglés:
+// de la lista se muestra el texto propio de la pantalla.
 export function mensajeError(err: unknown, porDefecto: string): string {
     const mensaje = isAxiosError(err) ? err.response?.data?.message : null;
-    return Array.isArray(mensaje) ? mensaje.join('. ') : mensaje ?? porDefecto;
+    return typeof mensaje === 'string' ? mensaje : porDefecto;
 }

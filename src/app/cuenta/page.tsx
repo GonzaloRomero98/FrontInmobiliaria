@@ -7,7 +7,7 @@ import { CargandoLista } from "@/components/panel/Tablero";
 import { obtenerUrlSubida, subirArchivo } from "@/services/s3.service";
 import { actualizarMiPerfil, cambiarMiContrasena, getMiPerfil, Usuario } from "@/services/usuario.service";
 import { NOMBRE_ROL } from "@/lib/roles";
-import { isAxiosError } from "axios";
+import { mensajeError } from "@/lib/errores";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
@@ -16,11 +16,6 @@ const ESTILO_TARJETA = `${SUPERFICIE} p-6 flex flex-col gap-4`;
 const ESTILO_BOTON = `${PANEL_PRIMARIO} ${NORMAL}`;
 
 type Aviso = {tipo:'ok' | 'error'; texto:string} | null;
-
-function mensajeDeError(err:unknown, porDefecto:string):string{
-    const mensaje = isAxiosError(err) ? err.response?.data?.message : null;
-    return Array.isArray(mensaje) ? mensaje.join('. ') : mensaje ?? porDefecto;
-}
 
 function TextoAviso({aviso}:{aviso:Aviso}){
     if(!aviso) return null;
@@ -81,7 +76,7 @@ function SeccionFoto({perfil, alCambiar}:{perfil:Usuario; alCambiar:(u:Usuario) 
             alCambiar(await actualizarMiPerfil({fotoUrl:publicUrl}));
             setAviso({tipo:'ok', texto:'Foto actualizada'});
         }catch(err){
-            setAviso({tipo:'error', texto:mensajeDeError(err, 'No se pudo subir la foto')});
+            setAviso({tipo:'error', texto:mensajeError(err, 'No se pudo subir la foto')});
         }finally{
             setSubiendo(false);
         }
@@ -94,7 +89,7 @@ function SeccionFoto({perfil, alCambiar}:{perfil:Usuario; alCambiar:(u:Usuario) 
             alCambiar(await actualizarMiPerfil({fotoUrl:null}));
             setAviso({tipo:'ok', texto:'Foto eliminada'});
         }catch(err){
-            setAviso({tipo:'error', texto:mensajeDeError(err, 'No se pudo eliminar la foto')});
+            setAviso({tipo:'error', texto:mensajeError(err, 'No se pudo eliminar la foto')});
         }finally{
             setSubiendo(false);
         }
@@ -145,7 +140,7 @@ function SeccionDatos({perfil, alCambiar}:{perfil:Usuario; alCambiar:(u:Usuario)
             setNombre(actualizado.nombre);
             setAviso({tipo:'ok', texto:'Datos actualizados'});
         }catch(err){
-            setAviso({tipo:'error', texto:mensajeDeError(err, 'No se pudieron guardar los datos')});
+            setAviso({tipo:'error', texto:mensajeError(err, 'No se pudieron guardar los datos')});
         }finally{
             setGuardando(false);
         }
@@ -200,7 +195,7 @@ function SeccionContrasena(){
             setRepetida('');
             setAviso({tipo:'ok', texto:'Contraseña actualizada'});
         }catch(err){
-            setAviso({tipo:'error', texto:mensajeDeError(err, 'No se pudo cambiar la contraseña')});
+            setAviso({tipo:'error', texto:mensajeError(err, 'No se pudo cambiar la contraseña')});
         }finally{
             setGuardando(false);
         }
