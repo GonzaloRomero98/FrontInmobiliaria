@@ -17,8 +17,9 @@ const csp = [
   // S3 (fotos y modelos sin optimizar) y teselas de OpenStreetMap del mapa
   `img-src 'self' data: blob: https://${HOST_S3} https://*.tile.openstreetmap.org`,
   "font-src 'self' data:",
-  // API, subidas a S3 con URL firmada, modelos 3D y decodificadores; en desarrollo, el websocket de recarga
-  `connect-src 'self' ${origenApi} https://${HOST_S3} https://www.gstatic.com${desarrollo ? ' ws:' : ''}`,
+  // API, subidas a S3 con URL firmada, modelos 3D y decodificadores; en desarrollo, el websocket de recarga.
+  // blob: porque GLTFLoader lee las texturas incrustadas en el .glb con fetch(blob:...); sin esto los modelos salen blancos.
+  `connect-src 'self' blob: ${origenApi} https://${HOST_S3} https://www.gstatic.com${desarrollo ? ' ws:' : ''}`,
   "worker-src 'self' blob:",
   "media-src 'self' blob:",
   "object-src 'none'",

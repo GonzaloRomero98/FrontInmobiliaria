@@ -91,7 +91,7 @@ export default function FiltrosBusqueda({ iniciales }: { iniciales: Filtros }) {
             <label className="flex flex-col gap-1 text-sm">
                 Comuna
                 <Desplegable etiqueta="Comuna" valor={filtros.id_ciudad ?? ''} onChange={(v) => cambiar('id_ciudad', v)} className={campo} disabled={!filtros.id_region}
-                    opciones={[filtros.id_region ? TODAS : { valor: '', texto: 'Elige una región primero' }, ...ciudadesDeRegion.map((c) => ({ valor: String(c.id), texto: c.nombre }))]} />
+                    opciones={[filtros.id_region ? TODAS : { valor: '', texto: 'Primero elige la región' }, ...ciudadesDeRegion.map((c) => ({ valor: String(c.id), texto: c.nombre }))]} />
             </label>
 
             <label className="flex flex-col gap-1 text-sm">
@@ -139,7 +139,7 @@ export default function FiltrosBusqueda({ iniciales }: { iniciales: Filtros }) {
                 <label className="flex flex-col gap-1 text-sm">
                     Superficie mínima (m²)
                     <input type="number" min={0} inputMode="numeric" value={filtros.superficieMin ?? ''}
-                        onChange={(e) => cambiar('superficieMin', e.target.value)} placeholder="Ej: 70" className={campo} />
+                        onChange={(e) => cambiar('superficieMin', e.target.value)} placeholder="Ej.: 70" className={campo} />
                 </label>
 
                 <label className="flex items-center gap-2 text-sm self-end min-h-11">

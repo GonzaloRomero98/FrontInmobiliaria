@@ -94,7 +94,7 @@ function SeccionFoto({perfil, alCambiar}:{perfil:Usuario; alCambiar:(u:Usuario) 
             alCambiar(await actualizarMiPerfil({fotoUrl:null}));
             setAviso({tipo:'ok', texto:'Foto eliminada'});
         }catch(err){
-            setAviso({tipo:'error', texto:mensajeDeError(err, 'No se pudo quitar la foto')});
+            setAviso({tipo:'error', texto:mensajeDeError(err, 'No se pudo eliminar la foto')});
         }finally{
             setSubiendo(false);
         }
@@ -113,7 +113,7 @@ function SeccionFoto({perfil, alCambiar}:{perfil:Usuario; alCambiar:(u:Usuario) 
                     {perfil.fotoUrl && (
                         <button type="button" onClick={quitarFoto} disabled={subiendo}
                             className={`${PANEL_SECUNDARIO} ${NORMAL}`}>
-                            Quitar foto
+                            Eliminar foto
                         </button>
                     )}
                 </div>

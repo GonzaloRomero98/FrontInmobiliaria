@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import FiltrosBusqueda from "@/components/FiltrosBusqueda";
 import { EsqueletoTarjeta, Linea } from "@/components/Esqueleto";
 import ModeloCasaCard from "@/components/ModeloCasaCard";
 import { buscarModelos } from "@/services/modeloCasa.service";
+import { getProyectos } from "@/services/proyecto.service";
 import { obtenerValorUF } from "@/lib/uf";
 import { FiltrosBusqueda as Filtros, ModeloCasa } from "@/types/modeloCasa";
 
@@ -64,15 +66,19 @@ async function Resultados({ filtros }: { filtros: Filtros }) {
     let error = false;
     // Si la UF falla, las tarjetas se muestran igual pero sin el precio en pesos.
     const ufPromesa = obtenerValorUF().catch(() => null);
+    // Los locales no son modelos y no salen en esta búsqueda: al buscar arriendos se enlazan aparte.
+    const hayLocalesPromesa = filtros.tipoOperacion === 'ARRIENDO'
+        ? getProyectos().then((ps) => ps.some((p) => p.esStripCenter)).catch(() => false)
+        : Promise.resolve(false);
     try {
         modelos = await buscarModelos(filtros);
     } catch {
         error = true;
     }
-    const uf = await ufPromesa;
+    const [uf, hayLocales] = await Promise.all([ufPromesa, hayLocalesPromesa]);
 
     if (error) {
-        return <p role="alert" className="text-red-600">No pudimos aplicar esos filtros. Revisa los valores e intenta de nuevo.</p>;
+        return <p role="alert" className="text-red-600">No pudimos aplicar esos filtros. Revisa los valores e inténtalo de nuevo.</p>;
     }
     return (
         <>
@@ -82,6 +88,11 @@ async function Resultados({ filtros }: { filtros: Filtros }) {
                     ? 'No hay propiedades con esos filtros. Prueba ampliando el rango de precio o la ubicación.'
                     : `${modelos.length} ${modelos.length === 1 ? 'propiedad encontrada' : 'propiedades encontradas'}`}
             </p>
+            {hayLocales && (
+                <p className="text-sm text-gray-700">
+                    ¿Buscas un local comercial? <Link href="/#locales" className="font-medium text-marca underline">Ver locales en arriendo</Link>
+                </p>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {modelos.map((modelo) => (
                     <ModeloCasaCard key={modelo.id} modelo={modelo} valorUF={uf?.valor ?? null} />

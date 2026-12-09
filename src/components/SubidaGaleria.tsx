@@ -43,11 +43,11 @@ export default function SubidaGaleria
         const archivoValidos: ArchivoPreview[] = [];
         for(const archivo of archivos){
             if(!archivo.type.startsWith('image/')){
-                setError(`"${archivo.name}" No es una imagen`);
+                setError(`«${archivo.name}» no es una imagen`);
                 continue;
             }
             if(archivo.size > TamañoMaximo){
-                setError(`"${archivo.name}" Este supera los 5mb`);
+                setError(`«${archivo.name}» pesa más de 5 MB`);
                 continue;
             }
 
@@ -85,7 +85,7 @@ export default function SubidaGaleria
             <ZonaSubida
                 icono={ImagePlus}
                 queSubir="tus fotos"
-                ayuda="JPG, PNG o WEBP · hasta 5 MB cada una"
+                ayuda="JPG, PNG o WebP · hasta 5 MB cada una"
                 error={!!error}
                 deshabilitado={disabled}
                 onElegir={() => inputRef.current?.click()}

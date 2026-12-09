@@ -29,7 +29,7 @@ export default function FotosModeloCasa(){
         setError(null);
         try{
             for(const [i, archivo] of archivos.entries()){
-                setSubiendo(`Subiendo ${i + 1} de ${archivos.length}...`);
+                setSubiendo(`Subiendo ${i + 1} de ${archivos.length}…`);
                 const {uploadUrl, publicUrl, contentType} = await obtenerUrlSubida(archivo, 'modelosImagenes');
                 await subirArchivo(archivo, uploadUrl, contentType);
                 await agregarFotoModelo(id, {urlImagen: publicUrl});
@@ -99,9 +99,9 @@ export default function FotosModeloCasa(){
                                 {porEliminar === foto.id ? (
                                     <span className="ml-auto flex items-center gap-2 text-sm">
                                         ¿Eliminar?
-                                        <button type="button" onClick={() => eliminar(foto.id)} aria-label={`Sí, eliminar la foto ${i + 1}`}
-                                            className={`${PANEL_PELIGRO} ${COMPACTO}`}>Sí</button>
-                                        <button type="button" onClick={() => setPorEliminar(null)} autoFocus className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>No</button>
+                                        <button type="button" onClick={() => eliminar(foto.id)} aria-label={`Eliminar la foto ${i + 1}`}
+                                            className={`${PANEL_PELIGRO} ${COMPACTO}`}>Eliminar</button>
+                                        <button type="button" onClick={() => setPorEliminar(null)} autoFocus className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>Cancelar</button>
                                     </span>
                                 ) : (
                                     <button type="button" onClick={() => setPorEliminar(foto.id)} aria-label={`Eliminar la foto ${i + 1}`}

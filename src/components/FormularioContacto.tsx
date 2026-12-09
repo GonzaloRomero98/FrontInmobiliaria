@@ -18,7 +18,7 @@ const esquemFormulario = z.object({
     apellido: z.string().min(1, 'El apellido es obligatorio'),
     correo: z.string().email('Ingresa un correo válido'),
     celular: z.string().min(1, 'El celular es obligatorio').transform(normalizarCelular)
-        .refine((v) => CELULAR_VALIDO.test(v), 'Ingresa un celular chileno válido, ej: +56 9 1234 5678'),
+        .refine((v) => CELULAR_VALIDO.test(v), 'Ingresa un celular chileno válido, ej.: +56 9 1234 5678'),
     mensaje: z.string().optional().default(''),
     aceptaPrivacidad: z.boolean().refine((v) => v, 'Debes aceptar la política de privacidad'),
 });
@@ -111,7 +111,7 @@ export default function FormularioContacto({ idModeloCasa, local, conVisita = fa
             <div role="status" className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-900 flex flex-col gap-2">
                 <p className="font-semibold">Listo, {enviado.nombre}. {enviado.conVisita ? 'Recibimos tu solicitud de visita.' : 'Recibimos tu solicitud.'}</p>
                 <p>
-                    {enviado.conVisita ? 'Te confirmaremos el día y la hora de la visita dentro de 48 horas al' : 'Te contactaremos dentro de 48 horas al'} {enviado.celular.replace(/^\+569(\d{4})(\d{4})$/, '+56 9 $1 $2')} o
+                    {enviado.conVisita ? 'Te confirmaremos el día y la hora de la visita dentro de 48 horas hábiles al' : 'Te contactaremos dentro de 48 horas hábiles al'} {enviado.celular.replace(/^\+569(\d{4})(\d{4})$/, '+56 9 $1 $2')} o
                     a {enviado.correo}.
                 </p>
                 {sala && (
@@ -214,7 +214,7 @@ export default function FormularioContacto({ idModeloCasa, local, conVisita = fa
                 disabled={isSubmitting}
                 className={`${BOTON_PRIMARIO} min-h-12 px-5`}
             >
-                {isSubmitting ? 'Enviando…' : conVisita && visita !== null ? 'Agendar visita' : 'Enviar formulario'}
+                {isSubmitting ? 'Enviando…' : conVisita && visita !== null ? 'Agendar visita' : 'Enviar consulta'}
             </button>
         </form>
     );
