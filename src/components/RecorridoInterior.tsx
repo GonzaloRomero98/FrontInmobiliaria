@@ -363,7 +363,7 @@ export default function RecorridoInterior({ modeloUrl, titulo, altura = 500, ses
                     {colocada && hayPiso2 && (
                         <button type="button" onClick={() => { const otro = piso === 1 ? 2 : 1; pisoPedido.current = otro; setPiso(otro); }}
                             className="rounded-full bg-white px-6 py-3 font-semibold text-gray-900 shadow">
-                            {piso === 1 ? 'Subir al 2° piso' : 'Bajar al 1er piso'}
+                            {piso === 1 ? 'Subir al segundo piso' : 'Bajar al primer piso'}
                         </button>
                     )}
                 </div>,

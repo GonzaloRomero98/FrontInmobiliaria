@@ -46,7 +46,7 @@ export default function FormularioSalaVentas({ proyecto, onGuardado }: { proyect
         }
         const malo = SEMANA.find(({ dia }) => { const t = horarios[dia]?.[0]; return t && t[0] >= t[1]; });
         if (malo) {
-            setMensaje({ tipo: 'error', texto: `El ${malo.nombre.toLowerCase()} la hora de cierre debe ser después de la apertura` });
+            setMensaje({ tipo: 'error', texto: `El ${malo.nombre.toLowerCase()}, la hora de cierre debe ser posterior a la de apertura` });
             return;
         }
         const conDias = Object.keys(horarios).length > 0;

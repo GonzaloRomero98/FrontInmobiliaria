@@ -49,9 +49,9 @@ export default function Login(){
                 setError(status === 403
                     ? 'Confirma tu correo antes de entrar: abre el enlace que te enviamos al registrarte.'
                     : status === 429
-                    ? 'Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo.'
+                    ? 'Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.'
                     : status === undefined || status >= 500
-                        ? 'No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo en unos momentos.'
+                        ? 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo en unos momentos.'
                         : 'Correo o contraseña incorrectos')
             }
         }

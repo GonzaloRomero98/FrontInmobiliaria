@@ -22,7 +22,7 @@ const esquema = z.object({
     repetida: z.string(),
     rut: z.string().min(1, 'El RUT es obligatorio').transform(normalizarRut).refine(rutValido, 'Revisa el RUT y su dígito verificador'),
     celular: z.string().min(1, 'El celular es obligatorio').transform(normalizarCelular)
-        .refine((v) => CELULAR_VALIDO.test(v), 'Ingresa un celular chileno válido, ej: +56 9 1234 5678'),
+        .refine((v) => CELULAR_VALIDO.test(v), 'Ingresa un celular chileno válido, ej.: +56 9 1234 5678'),
     aceptaPrivacidad: z.boolean().refine((v) => v, 'Debes aceptar la política de privacidad'),
 }).refine((d) => d.contrasena === d.repetida, { path: ['repetida'], message: 'Las contraseñas no coinciden' });
 
@@ -82,7 +82,7 @@ export default function Registro() {
     return (
         <main className="max-w-md mx-auto px-4 py-12 sm:py-20">
             <h1 className="text-2xl font-bold mb-2">Crea tu cuenta de propietario</h1>
-            <p className="text-gray-600 mb-6">Para publicar tu casa en arriendo con Inmocap. Te enviaremos un correo para confirmar tu cuenta.</p>
+            <p className="text-gray-600 mb-6">Publica tu casa en arriendo con Inmocap. Te enviaremos un correo para confirmar tu cuenta.</p>
             {/* noValidate para que los mensajes sean los de zod y no los del navegador. */}
             <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
                 <div>

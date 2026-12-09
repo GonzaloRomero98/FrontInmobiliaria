@@ -105,7 +105,7 @@ export default function Usuarios() {
                     </select>
                 </label>
                 <button type="submit" disabled={creando} className={`sm:col-span-2 ${PANEL_PRIMARIO} ${NORMAL}`}>
-                    {creando ? 'Creando...' : 'Crear cuenta'}
+                    {creando ? 'Creando…' : 'Crear cuenta'}
                 </button>
             </form>
 

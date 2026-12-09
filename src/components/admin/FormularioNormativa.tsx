@@ -17,7 +17,7 @@ const numeroOpcional = (min: number, max: number) => z.string().refine(
 );
 
 const esquema = z.object({
-    instrumento: z.string().min(1, 'Indica el instrumento (ej: Plan Regulador Comunal de Talca)').max(200),
+    instrumento: z.string().min(1, 'Indica el instrumento (ej.: Plan Regulador Comunal de Talca)').max(200),
     zona: z.string().min(1, 'Indica la zona').max(50),
     usosPermitidos: z.string().min(1, 'Describe los usos permitidos'),
     alturaMaximaPisos: numeroOpcional(1, 200),
@@ -177,7 +177,7 @@ export default function FormularioNormativa({ idProyecto, normativa }: { idProye
 
             <div>
                 <label htmlFor="normativa-observaciones" className="text-sm">Observaciones (opcional)</label>
-                <textarea id="normativa-observaciones" {...register('observaciones')} rows={2} className={campo} placeholder="Ej: modificación del PRC en trámite" />
+                <textarea id="normativa-observaciones" {...register('observaciones')} rows={2} className={campo} placeholder="Ej.: modificación del PRC en trámite" />
                 {error('observaciones')}
             </div>
 

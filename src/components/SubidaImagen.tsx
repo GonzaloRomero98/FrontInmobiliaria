@@ -36,7 +36,7 @@ export default function SubidaImagen({ archivoSeleccionado, progreso = 0, subien
         setErrorLocal(null);
 
         if (!TIPOS.includes(nuevo.type)) {
-            setErrorLocal('La imagen debe ser JPG, PNG o WEBP');
+            setErrorLocal('La imagen debe ser JPG, PNG o WebP');
             quitar();
             return;
         }
@@ -86,7 +86,7 @@ export default function SubidaImagen({ archivoSeleccionado, progreso = 0, subien
                 <ZonaSubida
                     icono={ImageIcon}
                     queSubir="una imagen"
-                    ayuda="JPG, PNG o WEBP · máx. 5 MB"
+                    ayuda="JPG, PNG o WebP · máx. 5 MB"
                     error={errorLocal !== null}
                     deshabilitado={subiendo}
                     onElegir={() => inputRef.current?.click()}

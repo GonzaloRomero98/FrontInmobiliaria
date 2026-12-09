@@ -19,8 +19,8 @@ import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, NORMAL, CAMPO_PANEL } from "@
 
 const esquemaProyecto = z.object({
     nombre: z.string().min(1, 'El nombre es obligatorio').max(150),
-    id_region: z.string().min(1, 'Selecciona una region'),
-    id_ciudad: z.string().min(1, 'Selecciona una ciudad'),
+    id_region: z.string().min(1, 'Selecciona una región'),
+    id_ciudad: z.string().min(1, 'Selecciona una comuna'),
     descripcion: z.string().optional(),
     direccion: z.string().max(200).optional(),
     etapa: z.string().optional(),
@@ -69,7 +69,7 @@ export default function NuevoProyecto() {
             return;
         }
         setValue('id_ciudad', '');
-        getCiudades(Number(idRegionSeleccionada)).then(setCiudades).catch(() => setError('No se ha podido cargar las ciudades'));
+        getCiudades(Number(idRegionSeleccionada)).then(setCiudades).catch(() => setError('No se pudieron cargar las comunas'));
     }, [idRegionSeleccionada, setValue]);
 
     async function onSubmit(dataForm: FormValues) {
@@ -118,7 +118,7 @@ export default function NuevoProyecto() {
 
             router.push(`/admin/proyectos/${proyecto.id}`);
         } catch {
-            setError('No se pudo crear el proyecto, revisa bien los datos');
+            setError('No se pudo crear el proyecto. Revisa los datos e inténtalo de nuevo.');
         } finally {
             setSubiendoImagen(false);
         }
@@ -250,7 +250,7 @@ export default function NuevoProyecto() {
                     disabled={isSubmitting || subiendoImagen}
                     className={`${PANEL_PRIMARIO} ${NORMAL}`}
                 >
-                    {subiendoImagen ? 'Subiendo imagen...' : isSubmitting ? 'Creando...' : 'Crear proyecto'}
+                    {subiendoImagen ? 'Subiendo imagen…' : isSubmitting ? 'Creando…' : 'Crear proyecto'}
                 </button>
             </form>
         </main>

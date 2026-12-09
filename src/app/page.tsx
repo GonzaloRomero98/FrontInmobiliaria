@@ -41,13 +41,13 @@ function resumenProyecto(modelos: ModeloCasa[], valorUF: number | null) {
 const BENEFICIOS: { icono: LucideIcon; titulo: string; texto: string }[] = [
     {
         icono: Rotate3d,
-        titulo: 'Recorrido virtual 360°',
+        titulo: 'Recorrido 3D',
         texto: 'Recorre cada modelo en 3D desde tu casa y míralo en realidad aumentada antes de visitarlo.',
     },
     {
         icono: Receipt,
-        titulo: 'Precios claros en UF y asesoría',
-        texto: 'Cada modelo muestra su valor en UF y su equivalente en pesos al día. Simula tu dividendo y pide una cotización.',
+        titulo: 'Precios claros en UF y en pesos',
+        texto: 'Cada modelo muestra su precio en UF y en pesos, con el valor de la UF del día. En los de venta puedes simular tu dividendo y pedir una cotización a un ejecutivo.',
     },
     {
         icono: Store,
@@ -142,7 +142,7 @@ export default async function Home() {
                             </Link>
                         )}
                     </div>
-                    <BuscadorInicio comunas={comunas} />
+                    <BuscadorInicio comunas={comunas} hayLocales={stripCenters.length > 0} />
                 </div>
             </section>
 
@@ -170,7 +170,7 @@ export default async function Home() {
 
             <section id="beneficios" className="bg-gray-50 border-y py-20">
                 <div className="max-w-6xl mx-auto px-4 flex flex-col gap-10">
-                    <TituloSeccion antetitulo="Experiencia" titulo="Tu próxima inversión respaldada por transparencia y tecnología" />
+                    <TituloSeccion antetitulo="Experiencia" titulo="Todo lo que necesitas para decidir, antes de ir a la sala" />
                     <ul className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {BENEFICIOS.map(({ icono: Icono, titulo, texto }) => (
                             <li key={titulo} className="flex flex-col gap-4 rounded-2xl bg-white border border-gray-200 p-6 shadow-sm">
@@ -238,10 +238,10 @@ export default async function Home() {
                     <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                         <div className="flex flex-col gap-3 max-w-xl">
                             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white text-balance">
-                                ¿Listo para dar el siguiente paso hacia tu nuevo hogar?
+                                ¿Ya tienes un modelo en mente?
                             </h2>
                             <p className="text-lg text-gray-300">
-                                Elige un proyecto, recórrelo en 3D y agenda tu visita a la sala de ventas.
+                                Agenda tu visita a la sala de ventas y conócelo en persona.
                             </p>
                         </div>
                         <div className="flex flex-col sm:flex-row gap-3 shrink-0">

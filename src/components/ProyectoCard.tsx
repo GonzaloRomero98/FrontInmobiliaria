@@ -81,7 +81,7 @@ export default function ProyectoCard({ proyecto, precio }: { proyecto: Proyecto;
                 {proyecto.descripcion && <p className="text-gray-600 text-sm line-clamp-2">{proyecto.descripcion}</p>}
 
                 <span className={BOTON_TARJETA}>
-                    {proyecto.esStripCenter ? 'Ver locales' : precio?.con3d ? 'Ver proyecto y Tour 3D' : 'Ver proyecto'}
+                    {proyecto.esStripCenter ? 'Ver locales' : precio?.con3d ? 'Ver proyecto y recorrido 3D' : 'Ver proyecto'}
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                 </span>
             </div>

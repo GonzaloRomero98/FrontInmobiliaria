@@ -164,11 +164,11 @@ export default function FormularioUbicacion({ proyecto, onGuardado }: { proyecto
                         <h3 className="font-medium">Entorno (OpenStreetMap)</h3>
                         <button type="button" onClick={recalcular} disabled={calculando}
                             className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
-                            {calculando ? 'Calculando...' : 'Actualizar entorno'}
+                            {calculando ? 'Calculando…' : 'Actualizar entorno'}
                         </button>
                     </div>
                     {entorno ? <ResumenEntorno datos={entorno} /> : (
-                        <p className="text-sm text-gray-500">{calculando ? 'Consultando servicios cercanos...' : 'Aún no se calcula el entorno.'}</p>
+                        <p className="text-sm text-gray-500">{calculando ? 'Consultando servicios cercanos…' : 'Aún no se calcula el entorno.'}</p>
                     )}
                 </div>
             )}

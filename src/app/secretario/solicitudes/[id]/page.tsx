@@ -175,7 +175,7 @@ export default function FichaCliente() {
                         </button>
                         {!ficha.contactado && (
                             <button type="button" disabled={ocupado} onClick={() => hacer(() => marcarContactado(id), 'No se pudo marcar como contactada')} className={boton}>
-                                Marcar contactado
+                                Marcar contactada
                             </button>
                         )}
                     </div>
@@ -451,7 +451,7 @@ function SeccionReserva({ idSolicitud, reserva, descartada, alCambiar }: { idSol
         e.preventDefault();
         const rutNormalizado = normalizarRut(rut);
         if (!rutValido(rutNormalizado)) {
-            setErrorRut('RUT inválido, ej: 12.345.678-5');
+            setErrorRut('RUT inválido, ej.: 12.345.678-5');
             return;
         }
         setGuardando(true);

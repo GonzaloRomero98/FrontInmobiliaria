@@ -208,7 +208,7 @@ function BandejaSolicitudes() {
     ) : (
         <button type="button" onClick={() => handleMarcarContactado(soli.id)} disabled={marcando.includes(soli.id)} className={`${PANEL_PRIMARIO} ${COMPACTO}`}
             aria-label={`Marcar como contactada la solicitud de ${soli.nombre} ${soli.apellido}`}>
-            Marcar contactado
+            Marcar contactada
         </button>
     );
 

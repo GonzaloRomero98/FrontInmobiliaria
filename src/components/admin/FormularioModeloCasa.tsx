@@ -504,7 +504,7 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
                     disabled={isSubmitting || subiendoImagen || subiendoModelo3D || subiendoPlano}
                     className={`${PANEL_PRIMARIO} ${NORMAL}`}
                 >
-                    {subiendoImagen ? 'Subiendo imagen...' : subiendoModelo3D ? 'Subiendo modelo 3D...' : subiendoPlano ? 'Subiendo plano...' : isSubmitting ? 'Guardando...' : modelo ? 'Guardar cambios' : 'Crear modelo de casa'}
+                    {subiendoImagen ? 'Subiendo imagen…' : subiendoModelo3D ? 'Subiendo modelo 3D…' : subiendoPlano ? 'Subiendo plano…' : isSubmitting ? 'Guardando…' : modelo ? 'Guardar cambios' : 'Crear modelo de casa'}
                 </button>
             </form>
     )
