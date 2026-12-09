@@ -60,8 +60,8 @@ export default function Registro() {
             const detalle = isAxiosError(e) ? e.response?.data?.message : undefined;
             setError(status === 429
                 ? 'Hiciste demasiados intentos. Espera una hora e inténtalo de nuevo.'
-                : status === 400 && detalle
-                    ? [detalle].flat().join('. ')
+                : status === 400 && typeof detalle === 'string'
+                    ? detalle
                     : 'No pudimos enviar tus datos. Revisa tu conexión e inténtalo de nuevo.');
         }
     }
