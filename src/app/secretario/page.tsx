@@ -99,7 +99,7 @@ function ReservasPorCerrar({ reservas }: { reservas: Seguimiento['reservas']['po
                 <li key={r.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                         <p className="font-semibold text-marca truncate">{r.nombre} {r.apellido}</p>
-                        <p className="text-sm text-gray-600 truncate">{[r.modelo, r.proyecto, r.lote].filter(Boolean).join(' · ')}</p>
+                        <p className="text-sm text-gray-600 truncate">{[r.modelo, r.proyecto, r.lote && `Lote ${r.lote}`].filter(Boolean).join(' · ')}</p>
                     </div>
                     <span className="text-xs text-gray-600 whitespace-nowrap">reservada {hace(r.creadoEn)}</span>
                 </li>

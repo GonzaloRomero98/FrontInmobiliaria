@@ -10,6 +10,8 @@ export interface CrearSolicitudInput{
     // Exactamente uno de los dos: un modelo o un local de strip center (este último sin visita).
     id_modelo_casa?:string;
     id_local?:string;
+    // Con id_modelo_casa: consulta por el arriendo de esa casa del modelo.
+    id_unidad?:string;
     visitaPreferida?:string;
     aceptaPrivacidad:boolean;
 }
@@ -37,10 +39,11 @@ export const TONO_ETAPA: Record<EtapaSolicitud, string> = {
     NUEVO: TONO.aviso, CONTACTADO: TONO.exito, VISITO: TONO.exito, COTIZADO: TONO.exito, RESERVO: TONO.exito, DESCARTADO: TONO.neutro,
 };
 
-export type MotivoDescarte = 'PRECIO' | 'CREDITO' | 'UBICACION' | 'OTRA_OPCION' | 'NO_RESPONDE' | 'OTRO';
+// DEVUELTA solo lo pone la devolución de una venta: no se ofrece al descartar a mano.
+export type MotivoDescarte = 'PRECIO' | 'CREDITO' | 'UBICACION' | 'OTRA_OPCION' | 'NO_RESPONDE' | 'OTRO' | 'DEVUELTA';
 export const ETIQUETA_MOTIVO: Record<MotivoDescarte, string> = {
     PRECIO: 'Precio', CREDITO: 'No califica al crédito', UBICACION: 'Ubicación',
-    OTRA_OPCION: 'Compró o arrendó en otro lado', NO_RESPONDE: 'No responde', OTRO: 'Otro',
+    OTRA_OPCION: 'Compró o arrendó en otro lado', NO_RESPONDE: 'No responde', OTRO: 'Otro', DEVUELTA: 'Devuelta por no pago',
 };
 export const textoMotivo = (motivo: MotivoDescarte, detalle: string | null) => motivo === 'OTRO' && detalle ? `Otro: ${detalle}` : ETIQUETA_MOTIVO[motivo];
 
@@ -59,6 +62,8 @@ export interface NotaSolicitud {
     texto: string;
     creadoEn: string;
     usuario: { id: string; nombre: string } | null;
+    // La otra solicitud que menciona la nota (al reservar un lote de otro modelo).
+    solicitudRelacionada?: { id: string } | null;
 }
 
 // Valores guardados al emitir la cotización.

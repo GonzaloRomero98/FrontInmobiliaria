@@ -13,7 +13,7 @@ export interface VisitaProxima{
 
 export interface Metricas{
     solicitudes:{total:number; pendientes:number; ultimos30Dias:number; previos30Dias:number; porSemana:{semana:string; solicitudes:number}[]};
-    modelos:{publicados:number; borradores:number; unidades:number; disponibles:number; reservados:number; vendidos:number};
+    modelos:{publicados:number; borradores:number; unidades:number; disponibles:number; enArriendo:number; reservados:number; vendidos:number};
     proyectosActivos:number;
     reservas:{reservasMes:number; ventasMes:number};
     visitas:{proximos7Dias:number; proximas:VisitaProxima[]};

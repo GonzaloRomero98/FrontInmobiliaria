@@ -1,8 +1,8 @@
 'use client'
 
 import { enlaceWhatsApp, formatearFechaHora } from "@/lib/formato";
-import { descargarSolicitudesCsv, destinoSolicitud, EVENTO_SOLICITUDES_ACTUALIZADAS, FiltroSolicitud, getSolicitudes, marcarContactado, Solicitud } from "@/services/solicitud.service";
-import { Reserva } from "@/types/reserva";
+import { descargarSolicitudesCsv, destinoSolicitud, etiquetaDestino, EVENTO_SOLICITUDES_ACTUALIZADAS, FiltroSolicitud, getSolicitudes, marcarContactado, Solicitud } from "@/services/solicitud.service";
+import { ETIQUETA_ESTADO_RESERVA, Reserva } from "@/types/reserva";
 import { CLAVE_ULTIMA_BANDEJA, COLOR_VISITA, ETIQUETA_ETAPA, ETIQUETA_ORIGEN, ETIQUETA_VISITA, PILDORA, textoMotivo, TONO_ETAPA, visitaAbierta } from "@/types/solicitud";
 import { avisar } from "@/components/Dialogos";
 import { CargandoLista, DOS_DIAS_MS, hace, Vacio } from "@/components/panel/Tablero";
@@ -29,10 +29,9 @@ const FILTROS: { valor: Filtro; etiqueta: string }[] = [
     { valor: 'todas', etiqueta: 'Todas' },
 ];
 
-const ETIQUETA_RESERVA: Record<'RESERVADA' | 'VENDIDA', string> = { RESERVADA: 'Reservada', VENDIDA: 'Vendida' };
-
 function reservaActiva(soli: Solicitud): Reserva | undefined {
-    return soli.reservas?.find((r) => r.estado !== 'ANULADA');
+    // Una venta devuelta no cuenta: la solicitud queda descartada y se lee por su motivo.
+    return soli.reservas?.find((r) => r.estado === 'RESERVADA' || r.estado === 'VENDIDA');
 }
 
 // useSearchParams necesita un Suspense por encima (documentación de Next 16).
@@ -195,7 +194,7 @@ function BandejaSolicitudes() {
             )}
             {reserva && (
                 <span className={`${PILDORA} ${TONO.neutro}`}>
-                    {ETIQUETA_RESERVA[reserva.estado as 'RESERVADA' | 'VENDIDA']}{reserva.lote && ` · ${reserva.lote}`}
+                    {ETIQUETA_ESTADO_RESERVA[reserva.estado]}{reserva.lote && ` · Lote ${reserva.lote}`}
                 </span>
             )}
         </>
@@ -280,7 +279,7 @@ function BandejaSolicitudes() {
                                             {soli.nombre} {soli.apellido}
                                         </Link>
                                         <p className="text-sm text-gray-600">
-                                            {soli.modeloCasa || soli.local ? `${destinoSolicitud(soli).modelo} · ${destinoSolicitud(soli).proyecto}` : 'Sin modelo'}
+                                            {soli.modeloCasa || soli.local ? `${etiquetaDestino(soli)} · ${destinoSolicitud(soli).proyecto}` : 'Sin modelo'}
                                             {soli.origen !== 'WEB' && ` · ${ETIQUETA_ORIGEN[soli.origen]}`}
                                         </p>
                                     </div>
@@ -340,7 +339,7 @@ function BandejaSolicitudes() {
                                                 </div>
                                             </td>
                                             <td className="py-3 pr-4">
-                                                {soli.modeloCasa || soli.local ? <>{destinoSolicitud(soli).modelo}<span className="block text-xs text-gray-600">{destinoSolicitud(soli).proyecto}</span></> : '-'}
+                                                {soli.modeloCasa || soli.local ? <>{etiquetaDestino(soli)}<span className="block text-xs text-gray-600">{destinoSolicitud(soli).proyecto}</span></> : '-'}
                                             </td>
                                             <td className="py-3 pr-4 whitespace-nowrap">
                                                 {soli.visitaPreferida && soli.visitaEstado ? (

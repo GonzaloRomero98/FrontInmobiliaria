@@ -5,6 +5,7 @@ import { CargandoLista, ErrorCarga } from "@/components/panel/Tablero";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import FormularioModeloCasa from "@/components/admin/FormularioModeloCasa";
+import UnidadesModelo from "@/components/admin/UnidadesModelo";
 import { getModeloAdminById } from "@/services/modeloCasa.service";
 import { ModeloCasa } from "@/types/modeloCasa";
 import { PANEL_PAGINA } from "@/lib/estilos";
@@ -28,7 +29,10 @@ export default function EditarModeloCasa(){
                 <h1 className="text-2xl font-bold">Editar {modelo.nombreModelo}</h1>
                 <Link href={`/admin/modelosCasa/${modelo.id}/fotos`} className="text-sm text-acento underline">Fotos</Link>
             </div>
-            <div className="max-w-2xl"><FormularioModeloCasa modelo={modelo} /></div>
+            <div className="max-w-2xl flex flex-col gap-6">
+                <UnidadesModelo idModelo={modelo.id} esDepartamento={modelo.tipoVivienda === 'DEPARTAMENTO'} />
+                <FormularioModeloCasa modelo={modelo} />
+            </div>
         </main>
     )
 }

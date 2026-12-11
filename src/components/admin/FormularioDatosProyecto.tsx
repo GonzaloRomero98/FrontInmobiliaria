@@ -16,6 +16,7 @@ export default function FormularioDatosProyecto({ proyecto, onGuardado }: { proy
     const [fechaEntrega, setFechaEntrega] = useState(proyecto.fechaEntrega ?? '');
     const [portada, setPortada] = useState<File | null>(null);
     const [plano, setPlano] = useState<File | null>(null);
+    const [quitarPlano, setQuitarPlano] = useState(false);
     const [progreso, setProgreso] = useState(0);
     const [guardando, setGuardando] = useState(false);
     const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
@@ -45,9 +46,11 @@ export default function FormularioDatosProyecto({ proyecto, onGuardado }: { proy
                     fechaEntrega: fechaEntrega || null,
                 }),
                 ...(imagenPortada && { imagenPortada }),
-                ...(planoUrl && { planoUrl }),
+                ...(quitarPlano ? { planoUrl: null } : planoUrl && { planoUrl }),
             });
             onGuardado({ ...proyecto, ...actualizado });
+            setQuitarPlano(false);
+            setPlano(null);
             avisar('Datos guardados');
         } catch {
             setMensaje({ tipo: 'error', texto: 'No se pudieron guardar los datos' });
@@ -96,15 +99,19 @@ export default function FormularioDatosProyecto({ proyecto, onGuardado }: { proy
                 <SubidaImagen archivoSeleccionado={setPortada} progreso={progreso} subiendo={guardando && portada !== null} />
             </div>
 
-            {proyecto.esStripCenter && (
-                <div className="flex flex-col gap-2 text-sm">
-                    Plano de locales (imagen con los locales numerados{proyecto.planoUrl ? '; elige una solo si quieres reemplazarla' : ''})
-                    {proyecto.planoUrl && !plano && (
-                        <img src={proyecto.planoUrl} alt="Plano actual" className="w-40 h-24 object-contain rounded-lg border bg-white" />
-                    )}
-                    <SubidaImagen archivoSeleccionado={setPlano} progreso={progreso} subiendo={guardando && plano !== null} />
-                </div>
-            )}
+            <div className="flex flex-col gap-2 text-sm">
+                {proyecto.esStripCenter ? 'Plano de locales (imagen con los locales numerados' : 'Plano del loteo (imagen con los lotes numerados'}{proyecto.planoUrl ? '; elige una solo si quieres reemplazarla)' : ')'}
+                {proyecto.planoUrl && !plano && !quitarPlano && (
+                    <img src={proyecto.planoUrl} alt="Plano actual" className="w-40 h-24 object-contain rounded-lg border bg-white" />
+                )}
+                {proyecto.planoUrl && (
+                    <label className="flex items-center gap-2 min-h-11">
+                        <input type="checkbox" checked={quitarPlano} onChange={(e) => { setQuitarPlano(e.target.checked); setPlano(null); }} className="w-4 h-4" />
+                        Quitar el plano actual
+                    </label>
+                )}
+                {!quitarPlano && <SubidaImagen archivoSeleccionado={setPlano} progreso={progreso} subiendo={guardando && plano !== null} />}
+            </div>
 
             <button type="button" onClick={guardar} disabled={guardando}
                 className={`${PANEL_PRIMARIO} ${NORMAL}`}>

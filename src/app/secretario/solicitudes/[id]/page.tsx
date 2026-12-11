@@ -6,14 +6,18 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 import { avisar, confirmar } from "@/components/Dialogos";
 import { usePanel } from "@/components/panel/PanelLayout";
-import { enlaceWhatsApp, formatearFechaHora, formatearNumero, formatearPrecio, normalizarRut, rutValido } from "@/lib/formato";
+import { enlaceWhatsApp, formatearCLP, formatearFechaHora, formatearNumero, formatearPrecio, normalizarRut, rutValido } from "@/lib/formato";
 import { ETIQUETA_ESTADO_LOCAL } from "@/types/proyecto";
-import { cambiarEstadoReserva, crearReserva } from "@/services/reserva.service";
-import { Reserva } from "@/types/reserva";
+import { cambiarEstadoReserva, crearReserva, devolverReserva, modeloDelConflicto } from "@/services/reserva.service";
+import { cambiarEstadoArriendo, obtenerPlano } from "@/services/unidad.service";
+import PlanoUnidades from "@/components/panel/PlanoUnidades";
+import { ETIQUETA_ESTADO_UNIDAD, PlanoProyecto, UnidadConEstado } from "@/types/unidad";
+import { ETIQUETA_ESTADO_RESERVA, Reserva } from "@/types/reserva";
+import type { ModeloCasa } from "@/types/modeloCasa";
 import { mensajeError } from "@/lib/errores";
 import {
     actualizarVisita, agendarContacto, agregarNota, corregirDatosSolicitud, DatosContacto, descartarSolicitud, destinoSolicitud, eliminarDatosPersona,
-    EVENTO_SOLICITUDES_ACTUALIZADAS, FichaSolicitud, getSolicitud, marcarContactado, reactivarSolicitud,
+    etiquetaDestino, EVENTO_SOLICITUDES_ACTUALIZADAS, FichaSolicitud, getSolicitud, marcarContactado, reactivarSolicitud,
 } from "@/services/solicitud.service";
 import {
     CLAVE_ULTIMA_BANDEJA, COLOR_VISITA, ETIQUETA_ETAPA, ETIQUETA_MOTIVO, ETIQUETA_ORIGEN, ETIQUETA_VISITA, folioCotizacion, MotivoDescarte,
@@ -139,9 +143,13 @@ export default function FichaCliente() {
     if (!ficha) return <main className={PANEL_PAGINA}><Link href={volver} className="text-sm text-gray-600 hover:underline">← Solicitudes</Link><div className="mt-4"><CargandoLista filas={3} alto="h-40" etiqueta="Cargando la solicitud" /></div></main>;
 
     // Una consulta por un local de strip center no tiene visita, cotización ni reserva: su estado se cambia en Locales.
-    const { modeloCasa: modelo, local } = ficha;
+    // Una consulta de arriendo por una casa (unidad) tampoco se cotiza ni se reserva.
+    const { modeloCasa: modelo, local, unidad } = ficha;
     const destino = destinoSolicitud(ficha);
-    const reserva = ficha.reservas?.find((r) => r.estado !== 'ANULADA');
+    // Una venta devuelta ya no cuenta como reserva: la casa quedó libre y se puede reservar de nuevo.
+    const reserva = ficha.reservas?.find((r) => r.estado === 'RESERVADA' || r.estado === 'VENDIDA');
+    const devuelta = reserva ? undefined : ficha.reservas?.find((r) => r.estado === 'DEVUELTA');
+    const reservaMostrada = reserva ?? devuelta;
     const visitaPasada = ficha.visitaPreferida !== null && new Date(ficha.visitaPreferida).getTime() <= ahora;
     const visitaAbierta = estaAbierta(ficha.visitaEstado);
     const conSala = !!modelo?.proyecto.salaDireccion;
@@ -155,12 +163,12 @@ export default function FichaCliente() {
                     <span className={`${PILDORA} ${TONO_ETAPA[ficha.etapa]}`}>
                         <span className="sr-only">Etapa: </span>{ETIQUETA_ETAPA[ficha.etapa]}
                     </span>
-                    {reserva && <span className={`${PILDORA} ${TONO.neutro}`}>
-                        {reserva.estado === 'VENDIDA' ? 'Vendida' : 'Reservada'}{reserva.lote && ` · ${reserva.lote}`}
+                    {reservaMostrada && <span className={`${PILDORA} ${TONO.neutro}`}>
+                        {ETIQUETA_ESTADO_RESERVA[reservaMostrada.estado]}{reservaMostrada.lote && ` · Lote ${reservaMostrada.lote}`}
                     </span>}
                 </div>
                 <p className="text-sm text-gray-600 mt-1">
-                    {destino.proyecto} — {destino.modelo} · Llegó por {ETIQUETA_ORIGEN[ficha.origen].toLowerCase()} el {formatearFechaHora(ficha.creadoEn)}
+                    {destino.proyecto} — {etiquetaDestino(ficha)} · Llegó por {ETIQUETA_ORIGEN[ficha.origen].toLowerCase()} el {formatearFechaHora(ficha.creadoEn)}
                 </p>
             </div>
 
@@ -276,6 +284,8 @@ export default function FichaCliente() {
                 )}
             </div>
 
+            {unidad && <SeccionArriendo idSolicitud={id} unidad={unidad} alCambiar={alCambiar} />}
+
             <Seccion titulo="Seguimiento">
                 <form onSubmit={guardarNota} className="flex flex-col gap-2">
                     <label htmlFor="nota" className="sr-only">Nueva nota</label>
@@ -292,6 +302,9 @@ export default function FichaCliente() {
                         {ficha.notas.map((n) => (
                             <li key={n.id} className="text-sm border-l-4 border-marca/30 pl-3">
                                 <p className="whitespace-pre-line wrap-anywhere">{n.texto}</p>
+                                {n.solicitudRelacionada && (
+                                    <Link href={`/secretario/solicitudes/${n.solicitudRelacionada.id}`} className="inline-block py-1 text-acento underline">Ver solicitud</Link>
+                                )}
                                 <p className="text-xs text-gray-500 mt-0.5">{n.usuario?.nombre ?? 'Usuario eliminado'} · {formatearFechaHora(n.creadoEn)}</p>
                             </li>
                         ))}
@@ -299,7 +312,7 @@ export default function FichaCliente() {
                 )}
             </Seccion>
 
-            {modelo && <>
+            {modelo && !unidad && <>
             <Seccion titulo="Cotizaciones" accion={
                 <Link href={`/secretario/cotizacion/${id}`} className={boton}>Nueva cotización</Link>
             }>
@@ -321,7 +334,7 @@ export default function FichaCliente() {
                 )}
             </Seccion>
 
-            <SeccionReserva idSolicitud={id} reserva={reserva} descartada={!!ficha.descartadoEn} alCambiar={alCambiar} />
+            <SeccionReserva idSolicitud={id} modelo={modelo} nombreCliente={ficha.nombre} reserva={reserva} devuelta={devuelta} esAdmin={esAdmin} descartada={!!ficha.descartadoEn} alCambiar={alCambiar} />
             </>}
 
             {esAdmin && (
@@ -342,7 +355,8 @@ export default function FichaCliente() {
     );
 }
 
-const MOTIVOS = Object.entries(ETIQUETA_MOTIVO) as [MotivoDescarte, string][];
+// DEVUELTA lo pone solo la devolución de una venta, no se elige al descartar.
+const MOTIVOS = Object.entries(ETIQUETA_MOTIVO).filter(([valor]) => valor !== 'DEVUELTA') as [MotivoDescarte, string][];
 
 // Próximo contacto y descarte. Una descartada muestra su motivo y se puede reactivar; no se le agenda contacto.
 function SeccionProximoContacto({ ficha, ahora, ocupado, reservada, hacer, alCambiar }: {
@@ -439,29 +453,123 @@ function SeccionProximoContacto({ ficha, ahora, ocupado, reservada, hacer, alCam
     );
 }
 
-function SeccionReserva({ idSolicitud, reserva, descartada, alCambiar }: { idSolicitud: string; reserva?: Reserva; descartada: boolean; alCambiar: () => void }) {
+// Consulta de arriendo por una casa: sin cotización ni reserva. Al cerrar el arriendo se marca arrendada y queda una nota.
+function SeccionArriendo({ idSolicitud, unidad, alCambiar }: {
+    idSolicitud: string; unidad: NonNullable<FichaSolicitud['unidad']>; alCambiar: () => void;
+}) {
+    const arrendar = unidad.arriendo === 'DISPONIBLE';
+
+    async function cambiar() {
+        await confirmar({
+            titulo: arrendar ? `Marcar la casa ${unidad.numero} como arrendada` : `Volver a poner la casa ${unidad.numero} disponible`,
+            mensaje: arrendar ? 'La casa deja de mostrarse en el sitio y de recibir consultas.' : 'La casa vuelve a mostrarse en el sitio y a recibir consultas de arriendo.',
+            boton: arrendar ? 'Marcar arrendada' : 'Volver a disponible',
+            accion: async () => {
+                try {
+                    await cambiarEstadoArriendo(unidad.id, arrendar ? 'ARRENDADA' : 'DISPONIBLE');
+                } catch (err) {
+                    return mensajeError(err, 'No se pudo cambiar el estado de la casa');
+                }
+                // La casa ya cambió: si falla solo la nota, se avisa en vez de dejar el diálogo abierto y repetir el cambio.
+                try {
+                    await agregarNota(idSolicitud, arrendar ? `Casa ${unidad.numero} marcada como arrendada.` : `Casa ${unidad.numero} vuelve a estar disponible para arriendo.`);
+                } catch (err) {
+                    avisar(`La casa cambió de estado, pero no se guardó la nota. ${mensajeError(err, '')}`.trim(), { error: true });
+                }
+                alCambiar();
+            },
+        });
+    }
+
+    return (
+        <Seccion titulo={`Arriendo · Casa ${unidad.numero}`} accion={unidad.arriendo && (
+            <button type="button" onClick={cambiar} className={boton}>{arrendar ? 'Marcar arrendada' : 'Volver a disponible'}</button>
+        )}>
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+                <span className={`${PILDORA} ${arrendar ? TONO.exito : TONO.neutro}`}>
+                    {unidad.arriendo ? ETIQUETA_ESTADO_UNIDAD[arrendar ? 'EN_ARRIENDO' : 'ARRENDADA'] : 'Fuera del arriendo'}
+                </span>
+                {unidad.renta !== null && `${formatearCLP(unidad.renta)} al mes`}
+            </p>
+            <p className="text-sm text-gray-600">
+                {unidad.arriendo ? 'No se cotiza ni se reserva. El contrato se firma fuera del sistema.' : 'La casa ya no está en arriendo. Esta consulta quedó solo como registro.'}
+            </p>
+        </Seccion>
+    );
+}
+
+function SeccionReserva({ idSolicitud, modelo, nombreCliente, reserva, devuelta, esAdmin, descartada, alCambiar }: {
+    idSolicitud: string; modelo: ModeloCasa; nombreCliente: string; reserva?: Reserva; devuelta?: Reserva; esAdmin: boolean; descartada: boolean; alCambiar: () => void;
+}) {
+    const router = useRouter();
     const [abierto, setAbierto] = useState(false);
     const [rut, setRut] = useState('');
-    const [lote, setLote] = useState('');
+    const [plano, setPlano] = useState<PlanoProyecto | null>(null);
+    const [errorPlano, setErrorPlano] = useState(false);
+    const [elegida, setElegida] = useState<UnidadConEstado | null>(null);
     const [errorRut, setErrorRut] = useState<string | null>(null);
     const [errorReserva, setErrorReserva] = useState<string | null>(null);
     const [guardando, setGuardando] = useState(false);
 
+    const cargarPlano = useCallback(() => {
+        setErrorPlano(false);
+        return obtenerPlano(modelo.proyecto.id).then(setPlano).catch(() => setErrorPlano(true));
+    }, [modelo.proyecto.id]);
+
+    function abrir() {
+        setAbierto(true); setRut(''); setElegida(null); setErrorRut(null); setErrorReserva(null);
+        setPlano(null);
+        cargarPlano();
+    }
+
+    // Con otro modelo la reserva queda en una solicitud nueva: se navega a ella. Si no, se recarga esta ficha.
+    function terminar(idDestino: string) {
+        setAbierto(false);
+        window.dispatchEvent(new Event(EVENTO_SOLICITUDES_ACTUALIZADAS));
+        if (idDestino === idSolicitud) alCambiar(); else router.push(`/secretario/solicitudes/${idDestino}`);
+    }
+
     async function reservar(e: FormEvent) {
         e.preventDefault();
+        if (!elegida) {
+            setErrorReserva('Elige una unidad en el plano.');
+            return;
+        }
         const rutNormalizado = normalizarRut(rut);
         if (!rutValido(rutNormalizado)) {
             setErrorRut('RUT inválido, ej.: 12.345.678-5');
             return;
         }
+        const pedido = { id_solicitud: idSolicitud, rut: rutNormalizado, id_unidad: elegida.id };
         setGuardando(true);
         setErrorReserva(null);
         try {
-            await crearReserva({ id_solicitud: idSolicitud, rut: rutNormalizado, lote: lote.trim() || undefined });
-            setAbierto(false);
-            alCambiar();
+            terminar((await crearReserva(pedido)).idSolicitud);
         } catch (err) {
-            setErrorReserva(mensajeError(err, 'No se pudo registrar la reserva'));
+            const otro = modeloDelConflicto(err);
+            if (otro) {
+                await confirmar({
+                    titulo: 'Reservar un lote de otro modelo',
+                    mensaje: `El lote ${elegida.numero} es del modelo ${otro.nombreModelo}, no ${modelo.nombreModelo}. Se creará una solicitud nueva para ${otro.nombreModelo} con los datos de ${nombreCliente}.`,
+                    boton: 'Crear solicitud y reservar',
+                    accion: async () => {
+                        try {
+                            terminar((await crearReserva({ ...pedido, otroModelo: true })).idSolicitud);
+                        } catch (err2) {
+                            cargarPlano();
+                            const mensaje = mensajeError(err2, 'No se pudo registrar la reserva');
+                            // En borrador el lote sigue libre y la elección vale; en cualquier otro caso se suelta, como arriba.
+                            if (mensaje !== 'Ese modelo está en borrador') setElegida(null);
+                            return mensaje;
+                        }
+                    },
+                });
+            } else {
+                setErrorReserva(mensajeError(err, 'No se pudo registrar la reserva'));
+                // Si otro ejecutivo tomó la unidad, el plano debe mostrarla ocupada.
+                cargarPlano();
+                setElegida(null);
+            }
         } finally {
             setGuardando(false);
         }
@@ -486,18 +594,39 @@ function SeccionReserva({ idSolicitud, reserva, descartada, alCambiar }: { idSol
         });
     }
 
+    // Solo ADMIN. La respuesta trae la solicitud de antes de devolver, así que se recarga la ficha en vez de usarla.
+    async function devolver(actual: Reserva) {
+        await confirmar({
+            titulo: 'Devuelta por no pago',
+            mensaje: `La casa${actual.lote ? ` ${actual.lote}` : ''} vuelve a quedar libre y deja de contar como vendida. La venta queda en el historial.`,
+            boton: 'Marcar devuelta',
+            peligroso: true,
+            accion: async () => {
+                try {
+                    await devolverReserva(actual.id);
+                    alCambiar();
+                } catch (err) {
+                    return mensajeError(err, 'No se pudo marcar la venta como devuelta');
+                }
+            },
+        });
+    }
+
     return (
         <Seccion titulo="Reserva" accion={!reserva && !abierto && !descartada && (
-            <button type="button" onClick={() => { setAbierto(true); setRut(''); setLote(''); setErrorRut(null); setErrorReserva(null); }} className={boton}>
+            <button type="button" onClick={abrir} className={boton}>
                 Reservar
             </button>
         )}>
             {reserva ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm">
-                        <span className="font-semibold">{reserva.estado === 'VENDIDA' ? 'Vendida' : 'Reservada'}</span>
+                        <span className="font-semibold">{ETIQUETA_ESTADO_RESERVA[reserva.estado]}</span>
                         {reserva.lote && ` · Lote ${reserva.lote}`}
                     </p>
+                    {reserva.estado === 'VENDIDA' && esAdmin && (
+                        <button type="button" onClick={() => devolver(reserva)} className={`${PANEL_PELIGRO} ${COMPACTO}`}>Devuelta por no pago</button>
+                    )}
                     {reserva.estado === 'RESERVADA' && (
                         <div className="flex flex-wrap gap-2">
                             <button type="button" onClick={() => cambiar(reserva, 'VENDIDA')} className={boton}>Marcar vendida</button>
@@ -510,18 +639,31 @@ function SeccionReserva({ idSolicitud, reserva, descartada, alCambiar }: { idSol
                 </div>
             ) : abierto ? (
                 <form onSubmit={reservar} className="flex flex-wrap items-start gap-3">
+                    <div className="basis-full">
+                        {errorPlano ? (
+                            <p role="alert" className="text-sm text-red-700">
+                                No se pudo cargar el plano.{' '}
+                                <button type="button" onClick={cargarPlano} className="underline">Reintentar</button>
+                            </p>
+                        ) : plano ? (
+                            <PlanoUnidades plano={plano} idModeloSolicitud={modelo.id} elegida={elegida?.id ?? null} alElegir={setElegida} />
+                        ) : (
+                            <CargandoLista filas={1} alto="h-32" etiqueta="Cargando el plano" />
+                        )}
+                    </div>
+                    <p className="basis-full text-sm font-medium" aria-live="polite">
+                        {elegida
+                            ? `Unidad elegida: ${elegida.modelo.id === modelo.id ? elegida.numero : `Lote ${elegida.numero}, modelo ${elegida.modelo.nombreModelo}`}`
+                            : 'Elige una unidad libre en el plano.'}
+                    </p>
                     <label className="flex flex-col gap-1 text-sm">
                         RUT del comprador
                         <input value={rut} onChange={(e) => { setRut(e.target.value); setErrorRut(null); }} required maxLength={12} autoFocus
                             placeholder="12.345.678-5" aria-invalid={!!errorRut || undefined} className={CAMPO_PANEL} />
                         {errorRut && <span role="alert" className="text-red-700 text-xs">{errorRut}</span>}
                     </label>
-                    <label className="flex flex-col gap-1 text-sm">
-                        Lote (opcional)
-                        <input value={lote} onChange={(e) => setLote(e.target.value)} maxLength={50} className={CAMPO_PANEL} />
-                    </label>
                     <div className="flex gap-2 self-end">
-                        <button type="submit" disabled={guardando} className={`${PANEL_PRIMARIO} ${COMPACTO}`}>
+                        <button type="submit" disabled={guardando || !elegida} className={`${PANEL_PRIMARIO} ${COMPACTO}`}>
                             <TextoBoton ocupado={guardando} texto="Guardar reserva" textoOcupado="Guardando…" />
                         </button>
                         <button type="button" onClick={() => setAbierto(false)} className={boton}>Cancelar</button>
@@ -530,6 +672,7 @@ function SeccionReserva({ idSolicitud, reserva, descartada, alCambiar }: { idSol
                 </form>
             ) : (
                 <p className="text-sm text-gray-600">
+                    {devuelta && <span className="block font-semibold text-gray-900">{ETIQUETA_ESTADO_RESERVA.DEVUELTA}{devuelta.lote && ` · Lote ${devuelta.lote}`}. La venta queda en el historial.</span>}
                     {descartada ? 'Sin reserva. Para reservar, primero reactiva la solicitud.' : 'Sin reserva. Al reservar se descuenta una unidad del modelo.'}
                 </p>
             )}
