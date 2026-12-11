@@ -49,6 +49,7 @@ export default function RecorridoInterior({ modeloUrl, titulo, altura = 500, ses
     const [intento, setIntento] = useState(0);
     const [colocada, setColocada] = useState(false);
     const [hayPiso2, setHayPiso2] = useState(false);
+    const [sinEntrada, setSinEntrada] = useState(false);
     const [piso, setPiso] = useState<1 | 2>(1);
     // El botón solo deja el pedido; el cambio se hace en el siguiente cuadro, que es donde está la pose de la cámara.
     const pisoPedido = useRef<1 | 2 | null>(null);
@@ -138,6 +139,7 @@ export default function RecorridoInterior({ modeloUrl, titulo, altura = 500, ses
                 };
             }
             setHayPiso2(!!piso2);
+            setSinEntrada(!nodoEntrada);
             setEstado('listo');
         }, (e) => { if (!cancelado && e.total) setProgreso(e.loaded / e.total); },
         () => { if (!cancelado) setEstado('error'); });
@@ -328,6 +330,12 @@ export default function RecorridoInterior({ modeloUrl, titulo, altura = 500, ses
             style={{ height: typeof altura === 'number' ? `${altura}px` : altura }}>
             <div ref={lienzo} className="absolute inset-0" />
 
+            {estado === 'listo' && sinEntrada && !sesionAr && (
+                // Deja libre la esquina del botón de pantalla completa.
+                <p role="status" className="absolute left-16 right-3 top-3 w-fit rounded-lg bg-white/95 px-3 py-2 text-xs text-gray-800 shadow pointer-events-none">
+                    Este modelo no marca la entrada: el recorrido puede empezar en un lugar raro.
+                </p>
+            )}
             {estado === 'cargando' && <CargandoVisor texto="Cargando recorrido" progreso={progreso} />}
             {estado === 'error' && (
                 <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gray-100 p-6 text-center">

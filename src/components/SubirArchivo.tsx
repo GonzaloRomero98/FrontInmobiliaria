@@ -1,8 +1,9 @@
 'use client'
 
 import { useRef, useState } from "react"
-import { Box } from "lucide-react";
+import { Box, TriangleAlert } from "lucide-react";
 import ZonaSubida, { FilaArchivo, MensajeError } from "./ZonaSubida";
+import { avisosModelo3d, revisarArchivoModelo3d } from "@/lib/glb";
 
 const tamañoMaximo = 100*1024*1024;
 
@@ -16,6 +17,8 @@ export default function SubidaModelo3d({archivoSeleccionado, progreso = 0, subie
     const inputRef = useRef<HTMLInputElement>(null);
     const [archivo, setArchivo] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // Junto al archivo revisado, para no mostrar los avisos de uno anterior si la persona cambia rápido.
+    const [revision, setRevision] = useState<{ archivo: File; avisos: string[] } | null>(null);
 
     const quitar = () => {
         setArchivo(null);
@@ -41,6 +44,11 @@ export default function SubidaModelo3d({archivoSeleccionado, progreso = 0, subie
 
         setArchivo(nuevo);
         archivoSeleccionado(nuevo);
+        // Los avisos no bloquean: un modelo sin entrada o pesado igual se puede subir.
+        revisarArchivoModelo3d(nuevo).catch(() => null).then((analisis) => setRevision({
+            archivo: nuevo,
+            avisos: analisis ? avisosModelo3d(analisis, nuevo.size) : ['No se pudo leer el modelo para revisarlo. Ábrelo en Blender y vuelve a exportarlo como .glb.'],
+        }));
     };
 
     return(
@@ -83,6 +91,13 @@ export default function SubidaModelo3d({archivoSeleccionado, progreso = 0, subie
                     onElegir={() => inputRef.current?.click()}
                     onSoltar={elegir}
                 />
+            )}
+            {archivo && revision?.archivo === archivo && revision.avisos.length > 0 && (
+                <ul role="status" className="flex flex-col gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    {revision.avisos.map((aviso) => (
+                        <li key={aviso} className="flex gap-1.5"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{aviso}</li>
+                    ))}
+                </ul>
             )}
             {error && <MensajeError>{error}</MensajeError>}
         </div>

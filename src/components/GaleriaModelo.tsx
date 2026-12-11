@@ -14,10 +14,13 @@ interface GaleriaModeloProps {
     titulo: string;
     modelo3dUrl: string | null;
     imagenes: string[];
+    poster?: string;
+    camara?: string | null;
+    objetivo?: string | null;
 }
 
 // El 3D y las fotos van en pestañas separadas porque arrastrar para girar el modelo chocaría con deslizar entre fotos.
-export default function GaleriaModelo({ idModelo, titulo, modelo3dUrl, imagenes }: GaleriaModeloProps) {
+export default function GaleriaModelo({ idModelo, titulo, modelo3dUrl, imagenes, poster, camara, objetivo }: GaleriaModeloProps) {
     // Parte en las fotos porque en el celular el 3D se ve como una maqueta blanca.
     const [vista, setVista] = useState<'3d' | 'fotos'>(imagenes.length > 0 || !modelo3dUrl ? 'fotos' : '3d');
     const [actual, setActual] = useState(0);
@@ -58,7 +61,8 @@ export default function GaleriaModelo({ idModelo, titulo, modelo3dUrl, imagenes 
 
             {vista === '3d' && modelo3dUrl ? (
                 // VisorCasa y no Visor3D: la RA de model-viewer deja la casa afuera, esta pone a la persona en la entrada.
-                <VisorCasa idModelo={idModelo} modeloUrl={modelo3dUrl} titulo={titulo} altura={ALTO} />
+                <VisorCasa idModelo={idModelo} modeloUrl={modelo3dUrl} titulo={titulo} altura={ALTO}
+                    poster={poster} camara={camara} objetivo={objetivo} />
             ) : (
                 <>
                     <div className="relative">

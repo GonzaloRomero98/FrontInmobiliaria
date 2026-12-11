@@ -53,6 +53,9 @@ export interface ModeloCasa{
     moneda:Moneda;
     gastosComunes:number | null;
     modelo3dUrl:string | null;
+    // Vista inicial del visor 3D (camera-orbit y camera-target); null = encuadre por defecto.
+    camara3d:string | null;
+    camaraObjetivo:string | null;
     planoUrl:string | null;
     subsidios:Subsidio[];
     bono:string | null;
@@ -85,6 +88,8 @@ export interface ModeloCasaInput{
     moneda:Moneda;
     gastosComunes:number | null;
     modelo3dUrl?:string | null;
+    camara3d?:string | null;
+    camaraObjetivo?:string | null;
     planoUrl?:string | null;
     subsidios:Subsidio[];
     bono:string | null;
