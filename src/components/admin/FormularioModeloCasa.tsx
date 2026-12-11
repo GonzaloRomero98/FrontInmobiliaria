@@ -17,12 +17,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import { SUPERFICIE, PANEL_PRIMARIO, NORMAL, CAMPO_PANEL } from "@/lib/estilos";
 
-const esquemaModeloCasa = z.object({
+const esquemaBase = z.object({
     id_proyecto: z.string().min(1, 'Selecciona el proyecto'),
     nombreModelo: z.string().trim().min(1, 'El nombre es obligatorio').max(150),
     tipoOperacion: z.enum(['VENTA', 'ARRIENDO']),
@@ -41,15 +41,34 @@ const esquemaModeloCasa = z.object({
     quitarPlano: z.boolean().optional(),
     imgPrincipal: z.string().optional(),
     quitarModelo3d: z.boolean().optional(),
-    unidades: z.string().regex(/^[1-9]\d{0,3}$/, 'Entre 1 y 9999 unidades'),
+    // Las unidades solo se piden al crear; al editar se manejan en la sección Unidades.
+    unidades: z.string().optional(),
+    pisoDesde: z.string().optional(),
+    pisoHasta: z.string().optional(),
+    terminacion: z.string().trim().optional(),
     publicado: z.boolean(),
-}).superRefine((datos, ctx) => {
-    if (datos.tipoVivienda === 'CASA' && !datos.superficieTerreno) {
-        ctx.addIssue({ code: 'custom', path: ['superficieTerreno'], message: 'Campo obligatorio en una casa' });
-    }
-})
+});
 
-type FormValues = z.infer<typeof esquemaModeloCasa>;
+type FormValues = z.infer<typeof esquemaBase>;
+
+const PISO_MAXIMO = 200;
+const esPisoValido = (valor?: string) => /^\d{1,3}$/.test(valor ?? '') && Number(valor) >= 1 && Number(valor) <= PISO_MAXIMO;
+
+function crearEsquema(editando: boolean) {
+    return esquemaBase.superRefine((datos, ctx) => {
+        const falla = (path: keyof FormValues, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+        if (datos.tipoVivienda === 'CASA' && !datos.superficieTerreno) falla('superficieTerreno', 'Campo obligatorio en una casa');
+        if (editando) return;
+        if (datos.tipoVivienda === 'CASA') {
+            if (!/^[1-9]\d{0,3}$/.test(datos.unidades ?? '')) falla('unidades', 'Entre 1 y 9999 unidades');
+            return;
+        }
+        if (!esPisoValido(datos.pisoDesde)) falla('pisoDesde', `Entre 1 y ${PISO_MAXIMO}`);
+        if (!esPisoValido(datos.pisoHasta)) falla('pisoHasta', `Entre 1 y ${PISO_MAXIMO}`);
+        else if (esPisoValido(datos.pisoDesde) && Number(datos.pisoDesde) > Number(datos.pisoHasta)) falla('pisoHasta', 'No puede ser menor que el piso desde');
+        if (!/^[0-9A-Za-z]{1,3}$/.test(datos.terminacion ?? '')) falla('terminacion', 'De 1 a 3 letras o dígitos');
+    });
+}
 
 const ETIQUETA = "flex flex-col gap-1 text-sm";
 const CAMPO = `${CAMPO_PANEL} w-full`;
@@ -57,7 +76,7 @@ const SECCION = "flex flex-col gap-4";
 const TITULO_SECCION = "font-titulo font-semibold text-marca mb-3";
 
 function valoresIniciales(modelo?: ModeloCasa): Partial<FormValues> {
-    if (!modelo) return {mascotas:false, tipoVivienda:'CASA', subsidios:[], unidades:'1', publicado:true};
+    if (!modelo) return {mascotas:false, tipoVivienda:'CASA', subsidios:[], unidades:'1', pisoDesde:'', pisoHasta:'', terminacion:'', publicado:true};
     return {
         id_proyecto: modelo.proyecto.id,
         nombreModelo: modelo.nombreModelo,
@@ -76,7 +95,6 @@ function valoresIniciales(modelo?: ModeloCasa): Partial<FormValues> {
         bono: modelo.bono ?? '',
         quitarModelo3d: false,
         quitarPlano: false,
-        unidades: String(modelo.unidades),
         publicado: modelo.activo,
     };
 }
@@ -101,8 +119,9 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
     const [progresoModelo3d, setProgresoModelo3d] = useState(0);
     const [progresoPlano, setProgresoPlano] = useState(0);
 
+    const esquema = useMemo(() => crearEsquema(!!modelo), [modelo]);
     const{register, handleSubmit, watch, setValue, setError:setFormError, formState:{errors,isSubmitting}}=useForm<FormValues>({
-        resolver: zodResolver(esquemaModeloCasa),
+        resolver: zodResolver(esquema),
         defaultValues: valoresIniciales(modelo)
     });
     const id = useId();
@@ -208,9 +227,17 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
                 bono: dataForm.bono || null,
                 imgPrincipal,
                 caracteristicasID: caracteristicaSeleccionadas,
-                unidades: Number(dataForm.unidades),
                 activo: dataForm.publicado,
             };
+            // Solo al crear: casa manda la cantidad y departamento los pisos (el backend rechaza mezclarlos).
+            if(!modelo){
+                if(dataForm.tipoVivienda === 'CASA') inputFormModelo.unidades = Number(dataForm.unidades);
+                else{
+                    inputFormModelo.pisoDesde = Number(dataForm.pisoDesde);
+                    inputFormModelo.pisoHasta = Number(dataForm.pisoHasta);
+                    inputFormModelo.terminacion = dataForm.terminacion;
+                }
+            }
             // Al crear sin 3D el campo no se envía. Al editar, null quita el modelo 3D.
             if(modelo3dUrl !== null || modelo) inputFormModelo.modelo3dUrl = modelo3dUrl;
 
@@ -479,18 +506,51 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
 
                 <fieldset className={SECCION}>
                 <legend className={TITULO_SECCION}>Publicación</legend>
-                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2 items-center">
-                    <label className="text-sm">
-                        Unidades (casas de este modelo)
-                        <input type="number" min={1} max={9999} step={1} {...register('unidades')} {...conError('unidades')}
-                            className={`${CAMPO_PANEL} w-full mt-1`} />
-                        {errors.unidades && <span id={`${id}-unidades`} role="alert" className="text-red-700 text-xs">{errors.unidades.message}</span>}
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" {...register('publicado')} />
-                        Publicado en el catálogo
-                    </label>
-                </div>
+                {!modelo && esCasa && (
+                    <div>
+                        <label className={ETIQUETA}>
+                            Unidades
+                            <input type="number" min={1} max={9999} step={1} {...register('unidades')} {...conError('unidades')}
+                                className={`${CAMPO} min-[480px]:max-w-xs`} />
+                        </label>
+                        {errors.unidades && <p id={`${id}-unidades`} role="alert" className="text-red-700 text-sm mt-1">{errors.unidades.message}</p>}
+                    </div>
+                )}
+                {!modelo && !esCasa && (
+                    <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-2">
+                        <div>
+                            <label className={ETIQUETA}>
+                                Piso desde
+                                <input type="number" min={1} max={PISO_MAXIMO} step={1} {...register('pisoDesde')} {...conError('pisoDesde')} className={CAMPO} />
+                            </label>
+                            {errors.pisoDesde && <p id={`${id}-pisoDesde`} role="alert" className="text-red-700 text-sm mt-1">{errors.pisoDesde.message}</p>}
+                        </div>
+                        <div>
+                            <label className={ETIQUETA}>
+                                Piso hasta
+                                <input type="number" min={1} max={PISO_MAXIMO} step={1} {...register('pisoHasta')} {...conError('pisoHasta')} className={CAMPO} />
+                            </label>
+                            {errors.pisoHasta && <p id={`${id}-pisoHasta`} role="alert" className="text-red-700 text-sm mt-1">{errors.pisoHasta.message}</p>}
+                        </div>
+                        <div>
+                            <label className={ETIQUETA}>
+                                Terminación
+                                <input {...register('terminacion')} {...conError('terminacion')} maxLength={3} placeholder="Ej.: 01" className={CAMPO} />
+                            </label>
+                            {errors.terminacion && <p id={`${id}-terminacion`} role="alert" className="text-red-700 text-sm mt-1">{errors.terminacion.message}</p>}
+                        </div>
+                        <p className="text-xs text-gray-500 min-[480px]:col-span-3">
+                            Del piso 1 al 10 con terminación 01 se crean el 101, 201 y así hasta el 1001. Para otra terminación, agrega otra tanda en la sección Unidades.
+                        </p>
+                    </div>
+                )}
+                {modelo && (
+                    <p className="text-sm text-gray-600">Las unidades de este modelo se agregan, renumeran y eliminan en la sección Unidades, arriba.</p>
+                )}
+                <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" {...register('publicado')} />
+                    Publicado en el catálogo
+                </label>
                 <p className="text-xs text-gray-500 -mt-2">
                     El estado (disponible, reservado o vendido) se calcula con las reservas.
                     Sin publicar queda como borrador: solo se ve en este panel.

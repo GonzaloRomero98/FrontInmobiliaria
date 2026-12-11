@@ -8,8 +8,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import z from "zod";
-import { CELULAR_VALIDO, formatearNumero, formatearPrecio, normalizarCelular } from "@/lib/formato";
+import { CELULAR_VALIDO, formatearCLP, formatearNumero, formatearPrecio, normalizarCelular } from "@/lib/formato";
 import type { Local } from "@/types/proyecto";
+import type { ArriendoPublico } from "@/types/modeloCasa";
 import { HorariosSala } from "@/lib/horarioSala";
 import SelectorVisita, { visitaCompleta } from "@/components/SelectorVisita";
 
@@ -39,6 +40,8 @@ interface FormularioContactoProps {
     // Uno de los dos: un modelo, o los locales disponibles de un strip center (sin visita; se coordina por teléfono).
     idModeloCasa?: string;
     local?: { disponibles: Local[]; elegido: string; elegir: (id: string) => void };
+    // Con idModeloCasa: las casas del modelo en arriendo. Sin casa elegida la consulta es por el modelo.
+    casa?: { disponibles: ArriendoPublico[]; elegida: string; elegir: (id: string) => void };
     conVisita?: boolean;
     sala?: { direccion: string; horario: string | null; horarios: HorariosSala | null } | null;
     // En /agendar la casilla de visita parte marcada.
@@ -47,8 +50,10 @@ interface FormularioContactoProps {
 
 // Los botones "Consultar" de la lista de locales enfocan este selector.
 export const ID_SELECTOR_LOCAL = 'consulta-local';
+// Los botones "Consultar" de la lista de casas en arriendo enfocan este selector.
+export const ID_SELECTOR_CASA = 'consulta-casa';
 
-export default function FormularioContacto({ idModeloCasa, local, conVisita = false, sala, visitaInicial = false }: FormularioContactoProps) {
+export default function FormularioContacto({ idModeloCasa, local, casa, conVisita = false, sala, visitaInicial = false }: FormularioContactoProps) {
     const [enviado, setEnviado] = useState<{ nombre: string; celular: string; correo: string; conVisita: boolean } | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -86,7 +91,7 @@ export default function FormularioContacto({ idModeloCasa, local, conVisita = fa
             await crearSolicitud({
                 ...dataForm,
                 mensaje: dataForm.mensaje ?? '',
-                ...(local ? { id_local: local.elegido } : { id_modelo_casa: idModeloCasa }),
+                ...(local ? { id_local: local.elegido } : { id_modelo_casa: idModeloCasa, ...(casa?.elegida && { id_unidad: casa.elegida }) }),
                 // "AAAA-MM-DDTHH:MM" sin zona se interpreta en la hora local del navegador.
                 ...(conVisita && visita && { visitaPreferida: new Date(visita).toISOString() }),
             });
@@ -104,6 +109,8 @@ export default function FormularioContacto({ idModeloCasa, local, conVisita = fa
                     : 'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo.');
         }
     }
+
+    const casaElegida = casa?.disponibles.find((c) => c.id === casa.elegida);
 
     // Se promete contacto en 48 horas porque es el plazo en que el panel del secretario marca una solicitud como atrasada.
     if (enviado) {
@@ -126,7 +133,19 @@ export default function FormularioContacto({ idModeloCasa, local, conVisita = fa
     return (
         // noValidate para que los mensajes sean los de zod y no los del navegador.
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-            <h2 className="font-semibold text-lg">{visitaInicial ? 'Agenda tu visita a la sala de ventas' : local ? 'Consulta por un local' : '¿Tienes dudas? Escríbenos'}</h2>
+            <h2 className="font-semibold text-lg">{visitaInicial ? 'Agenda tu visita a la sala de ventas' : local ? 'Consulta por un local' : casaElegida ? `Consulta por el arriendo de la casa ${casaElegida.numero}` : '¿Tienes dudas? Escríbenos'}</h2>
+
+            {casa && casa.disponibles.length > 0 && (
+                <label className={ETIQUETA}>
+                    Casa en arriendo (opcional)
+                    <select id={ID_SELECTOR_CASA} value={casaElegida?.id ?? ''} onChange={(e) => casa.elegir(e.target.value)} className={CAMPO}>
+                        <option value="">Consulta general por el modelo</option>
+                        {casa.disponibles.map((c) => (
+                            <option key={c.id} value={c.id}>Casa {c.numero} · {formatearCLP(c.renta)} al mes</option>
+                        ))}
+                    </select>
+                </label>
+            )}
 
             {local && (
                 <label className={ETIQUETA}>

@@ -91,7 +91,7 @@ export default function NuevoProyecto() {
             const { uploadUrl, publicUrl, contentType } = await obtenerUrlSubida(archivoImagen, 'proyectos');
             await subirArchivo(archivoImagen, uploadUrl, contentType, setProgreso);
             let planoUrl: string | undefined;
-            if (esStripCenter && archivoPlano) {
+            if (archivoPlano) {
                 const subida = await obtenerUrlSubida(archivoPlano, 'proyectos');
                 await subirArchivo(archivoPlano, subida.uploadUrl, subida.contentType, setProgreso);
                 planoUrl = subida.publicUrl;
@@ -104,7 +104,8 @@ export default function NuevoProyecto() {
                 imagenPortada: publicUrl,
                 direccion: dataForm.direccion?.trim() || undefined,
                 // Un strip center no tiene etapa ni entrega.
-                ...(esStripCenter ? { esStripCenter, planoUrl } : {
+                planoUrl,
+                ...(esStripCenter ? { esStripCenter } : {
                     etapa: (dataForm.etapa || undefined) as EtapaProyecto | undefined,
                     fechaEntrega: dataForm.fechaEntrega || undefined,
                 }),
@@ -236,12 +237,12 @@ export default function NuevoProyecto() {
                     {errors.imagenPortada && <p role="alert" className="text-red-700 text-sm mt-1">{errors.imagenPortada.message}</p>}
                 </div>
 
-                {esStripCenter && (
-                    <div>
-                        <p className="text-sm mb-2">Plano de locales (opcional): imagen con los locales numerados</p>
-                        <SubidaImagen archivoSeleccionado={setArchivoPlano} progreso={progreso} subiendo={subiendoImagen} />
-                    </div>
-                )}
+                <div>
+                    <p className="text-sm mb-2">
+                        {esStripCenter ? 'Plano de locales (opcional): imagen con los locales numerados' : 'Plano del loteo (imagen con los lotes numerados), opcional'}
+                    </p>
+                    <SubidaImagen archivoSeleccionado={setArchivoPlano} progreso={progreso} subiendo={subiendoImagen} />
+                </div>
 
                 {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
 

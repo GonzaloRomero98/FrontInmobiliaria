@@ -1,7 +1,7 @@
 import { BOTON_PRIMARIO } from "@/lib/estilos";
 import type { Metadata } from "next";
 import { cache } from "react";
-import FormularioContacto from "@/components/FormularioContacto";
+import ArriendosModelo, { CasaElegidaProvider, ContactoModelo } from "@/components/ArriendosModelo";
 import QrAr from "@/components/QrAr";
 import GaleriaModelo from "@/components/GaleriaModelo";
 import BotonWhatsApp from "@/components/BotonWhatsApp";
@@ -90,6 +90,7 @@ export default async function DetallePropiedadID({params}:{params:Promise<{id:st
             </header>
 
             {/* El orden del HTML es el orden en el celular. En escritorio el precio y el contacto pasan a la derecha. */}
+            <CasaElegidaProvider>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-8 gap-y-10 items-start">
                 <div className="lg:col-span-2">
                     <GaleriaModelo idModelo={modelo.id} titulo={modelo.nombreModelo} modelo3dUrl={modelo.modelo3dUrl} imagenes={imagenesModelo(modelo)} />
@@ -152,6 +153,8 @@ export default async function DetallePropiedadID({params}:{params:Promise<{id:st
                         )}
                     </section>
 
+                    {modelo.arriendos.length > 0 && <ArriendosModelo arriendos={modelo.arriendos} />}
+
                     {modelo.proyecto.descripcion && (
                         <section className="flex flex-col gap-3" aria-labelledby="titulo-proyecto">
                             <h2 id="titulo-proyecto" className="text-xl font-bold">Sobre el proyecto</h2>
@@ -179,12 +182,13 @@ export default async function DetallePropiedadID({params}:{params:Promise<{id:st
 
                 <div className="flex flex-col gap-4 lg:col-start-3 lg:row-start-2 lg:sticky lg:top-6">
                     <section id="contacto" className="border rounded-2xl p-5 scroll-mt-6" aria-label="Formulario de contacto">
-                        <FormularioContacto idModeloCasa={modelo.id} conVisita={!!modelo.proyecto.salaDireccion}
+                        <ContactoModelo idModeloCasa={modelo.id} arriendos={modelo.arriendos} conVisita={!!modelo.proyecto.salaDireccion}
                             sala={modelo.proyecto.salaDireccion ? { direccion: modelo.proyecto.salaDireccion, horario: modelo.proyecto.salaHorario, horarios: modelo.proyecto.salaHorarios } : null} />
                     </section>
                     <SalaVentas proyecto={modelo.proyecto} />
                 </div>
             </div>
+            </CasaElegidaProvider>
             <BarraContactoMovil precio={formatearPrecio(precio, modelo.moneda)}
                 detalle={`${modelo.nombreModelo} · ${modelo.tipoOperacion === 'VENTA' ? 'Venta' : 'Arriendo mensual'}`} />
         </main>

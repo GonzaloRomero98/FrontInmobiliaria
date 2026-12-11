@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowRight, House, Images } from "lucide-react";
 import Link from "next/link";
 import BotonComparar from "./BotonComparar";
-import { equivalencia, formatearNumero, formatearPrecio, plural, textoQuedan } from "@/lib/formato";
+import { equivalencia, formatearCLP, formatearNumero, formatearPrecio, plural, textoQuedan } from "@/lib/formato";
 import { BOTON_TARJETA, ETIQUETA_FOTO, TARJETA } from "@/lib/estilos";
 
 export default function ModeloCasaCard({modelo, valorUF = null}:{modelo:ModeloCasa; valorUF?: number | null}){
@@ -56,6 +56,9 @@ export default function ModeloCasaCard({modelo, valorUF = null}:{modelo:ModeloCa
                             <span>{formatearNumero(modelo.superficieConstruida)} m²</span>
                         </p>
                         {modelo.estado === 'DISPONIBLE' && <p className="text-sm text-gray-600 mt-1">{textoQuedan(modelo)}</p>}
+                        {modelo.arriendos.length > 0 && (
+                            <p className="text-sm text-gray-600 mt-1">También en arriendo desde {formatearCLP(Math.min(...modelo.arriendos.map((a) => a.renta)))} al mes</p>
+                        )}
                     </div>
 
                     <span className={BOTON_TARJETA}>

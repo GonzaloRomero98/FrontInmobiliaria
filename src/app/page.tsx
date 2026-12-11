@@ -10,7 +10,7 @@ import { getProyectos } from "@/services/proyecto.service";
 import { getModeloCasa } from "@/services/modeloCasa.service";
 import { obtenerValorUF } from "@/lib/uf";
 import { BOTON_PRIMARIO } from "@/lib/estilos";
-import { equivalencia, formatearUF, plural, precioDesdeUF } from "@/lib/formato";
+import { equivalencia, formatearUF, plural, precioDesdeUF, unidadesDisponibles } from "@/lib/formato";
 import { ModeloCasa } from "@/types/modeloCasa";
 import { Proyecto, urlComoLlegar } from "@/types/proyecto";
 import { Ciudad } from "@/types/ubicacion";
@@ -28,7 +28,7 @@ function resumenProyecto(modelos: ModeloCasa[], valorUF: number | null) {
         deptos ? plural(deptos, 'modelo de departamento', 'modelos de departamento') : '',
     ].filter(Boolean).join(' · ');
     const desde = precioDesdeUF(modelos, valorUF);
-    const disponibles = modelos.reduce((total, m) => total + Math.max(0, m.unidades - m.unidadesReservadas - m.unidadesVendidas), 0);
+    const disponibles = modelos.reduce((total, m) => total + Math.max(0, unidadesDisponibles(m)), 0);
     return {
         tipo, resumen, casas, deptos,
         desde: desde === null ? null : `Desde ${formatearUF(desde)}`,
