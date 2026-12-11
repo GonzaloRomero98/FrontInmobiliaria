@@ -93,7 +93,8 @@ export default async function DetallePropiedadID({params}:{params:Promise<{id:st
             <CasaElegidaProvider>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-8 gap-y-10 items-start">
                 <div className="lg:col-span-2">
-                    <GaleriaModelo idModelo={modelo.id} titulo={modelo.nombreModelo} modelo3dUrl={modelo.modelo3dUrl} imagenes={imagenesModelo(modelo)} />
+                    <GaleriaModelo idModelo={modelo.id} titulo={modelo.nombreModelo} modelo3dUrl={modelo.modelo3dUrl} imagenes={imagenesModelo(modelo)}
+                        poster={modelo.imgPrincipal} camara={modelo.camara3d} objetivo={modelo.camaraObjetivo} />
                 </div>
 
                 <section aria-label="Precio" className="border rounded-2xl p-5 flex flex-col gap-4 lg:col-start-3 lg:row-start-1">

@@ -32,7 +32,7 @@ export default async function VistaAR({ params, searchParams }: {
             </div>
 
             <VisorCasa idModelo={modelo.id} modeloUrl={modelo.modelo3dUrl} titulo={modelo.nombreModelo}
-                altura="65vh" botonArGrande />
+                altura="65vh" botonArGrande poster={modelo.imgPrincipal} camara={modelo.camara3d} objetivo={modelo.camaraObjetivo} />
 
             <ul className="text-sm text-gray-700 list-disc pl-5 flex flex-col gap-1">
                 <li>
