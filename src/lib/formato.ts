@@ -1,4 +1,4 @@
-import { ModeloCasa, Moneda } from "@/types/modeloCasa";
+import type { ModeloCasa, Moneda } from "@/types/modeloCasa";
 
 const numero = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
 const pesos = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
@@ -75,14 +75,16 @@ export function rutValido(rut: string): boolean {
     return (resto === 11 ? '0' : resto === 10 ? 'K' : String(resto)) === partes[2];
 }
 
-type Unidades = Pick<ModeloCasa, 'unidades' | 'unidadesReservadas' | 'unidadesVendidas'>;
+type Unidades = Pick<ModeloCasa, 'unidades' | 'unidadesReservadas' | 'unidadesVendidas' | 'unidadesArriendo'>;
 
+// Una casa en arriendo no está a la venta, así que no cuenta como disponible.
 export function unidadesDisponibles(m: Unidades): number {
-    return m.unidades - m.unidadesReservadas - m.unidadesVendidas;
+    return m.unidades - m.unidadesReservadas - m.unidadesVendidas - m.unidadesArriendo;
 }
 
-export function textoQuedan(m: Unidades & Pick<ModeloCasa, 'tipoVivienda'>): string {
+export function textoQuedan(m: Unidades & Pick<ModeloCasa, 'tipoVivienda' | 'arriendos'>): string {
     const n = unidadesDisponibles(m);
+    if (n <= 0 && m.arriendos.length > 0) return 'Sin casas a la venta';
     const texto = m.tipoVivienda === 'DEPARTAMENTO' ? plural(n, 'departamento', 'departamentos') : plural(n, 'casa', 'casas');
     return `${n === 1 ? 'Queda' : 'Quedan'} ${texto}`;
 }

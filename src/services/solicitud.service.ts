@@ -3,6 +3,7 @@ import { ModeloCasa } from "@/types/modeloCasa";
 import { CotizacionEmitida, CrearSolicitudInput, CrearSolicitudPanelInput, EstadoVisita, EtapaSolicitud, MotivoDescarte, NotaSolicitud, OrigenSolicitud } from "@/types/solicitud";
 import { Reserva } from "@/types/reserva";
 import { Local, Proyecto } from "@/types/proyecto";
+import { EstadoArriendo } from "@/types/unidad";
 
 export interface Solicitud{
     id: string;
@@ -19,6 +20,8 @@ export interface Solicitud{
     // Una solicitud es por un modelo o por un local de strip center.
     modeloCasa: ModeloCasa | null;
     local: (Local & { proyecto: Proyecto }) | null;
+    // La casa por la que se consulta el arriendo (con modeloCasa). arriendo null: ya no está en arriendo.
+    unidad: { id: string; numero: string; arriendo: EstadoArriendo | null; renta: number | null } | null;
     reservas: Reserva[];
     etapa: EtapaSolicitud;
     // "AAAA-MM-DD"
@@ -32,6 +35,10 @@ export interface Solicitud{
 export const destinoSolicitud = (s: Pick<Solicitud, 'modeloCasa' | 'local'>) => s.local
     ? { modelo: `Local ${s.local.numero}`, proyecto: s.local.proyecto.nombre, local: s.local.numero }
     : { modelo: s.modeloCasa?.nombreModelo ?? null, proyecto: s.modeloCasa?.proyecto.nombre ?? null, local: null };
+
+// Lo que se lee en la bandeja: "Roble · Arriendo casa 9" en una consulta de arriendo, si no el modelo o el local.
+export const etiquetaDestino = (s: Pick<Solicitud, 'modeloCasa' | 'local' | 'unidad'>) =>
+    s.unidad ? `${s.modeloCasa?.nombreModelo} · Arriendo casa ${s.unidad.numero}` : destinoSolicitud(s).modelo;
 
 export async function crearSolicitud(dataForm: CrearSolicitudInput) {
     const {data: response} = await api.post('/solicitudes',dataForm);

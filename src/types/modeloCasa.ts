@@ -31,6 +31,13 @@ export interface FotoGaleria{
     orden:number;
 }
 
+// Casa del modelo disponible en arriendo; la renta son pesos al mes.
+export interface ArriendoPublico{
+    id:string;
+    numero:string;
+    renta:number;
+}
+
 export interface ModeloCasa{
     id:string;
     nombreModelo:string;
@@ -54,6 +61,8 @@ export interface ModeloCasa{
     unidades:number;
     unidadesReservadas:number;
     unidadesVendidas:number;
+    unidadesArriendo:number;
+    arriendos:ArriendoPublico[];
     activo:boolean;
     creadoEn:string;
     proyecto: Proyecto;
@@ -82,6 +91,9 @@ export interface ModeloCasaInput{
     imgPrincipal: string;
     caracteristicasID:number[];
     unidades?:number;
+    pisoDesde?:number;
+    pisoHasta?:number;
+    terminacion?:string;
     activo?:boolean;
     confirmarExceso?:boolean;
 }

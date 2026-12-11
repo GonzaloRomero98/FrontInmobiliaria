@@ -10,7 +10,7 @@ import { PANEL_PAGINA, PANEL_PRIMARIO, PANEL_SECUNDARIO, NORMAL, PILDORA, TONO }
 import { ETIQUETA_MOTIVO } from "@/types/solicitud";
 
 // Colores revisados para contraste y daltonismo.
-const COLOR_INVENTARIO = { disponibles: '#008c9e', reservados: '#c4842a', vendidos: '#5b67c0' } as const;
+const COLOR_INVENTARIO = { disponibles: '#008c9e', enArriendo: '#a34d7a', reservados: '#c4842a', vendidos: '#5b67c0' } as const;
 const COLOR_SEMANA = '#7d93ab';
 
 const porcentaje = (parte: number, total: number) => total ? Math.round((parte / total) * 100) : 0;
@@ -30,6 +30,7 @@ function Tendencia({ actual, anterior }: { actual: number; anterior: number }) {
 function Inventario({ m }: { m: Metricas['modelos'] }) {
     const partes = [
         { clave: 'disponibles', etiqueta: 'Disponibles', valor: m.disponibles },
+        { clave: 'enArriendo', etiqueta: 'En arriendo', valor: m.enArriendo },
         { clave: 'reservados', etiqueta: 'Reservadas', valor: m.reservados },
         { clave: 'vendidos', etiqueta: 'Vendidas', valor: m.vendidos },
     ] as const;
