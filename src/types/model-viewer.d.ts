@@ -12,6 +12,15 @@ type ModelViewerAttributes = HTMLAttributes<HTMLElement> & {
     poster?: string;
     loading?: 'auto'|'lazy'|'eager';
     reveal?:'auto'|'interaction'|'manual';
+    'camera-orbit'?:string;
+    'camera-target'?:string;
+    'min-camera-orbit'?:string;
+    'max-camera-orbit'?:string;
+    'interaction-prompt'?:'auto'|'none';
+    'environment-image'?:string;
+    'tone-mapping'?:string;
+    'shadow-softness'?:string;
+    'field-of-view'?:string;
 };
 
 type ModelViewerElement = DetailedHTMLProps<ModelViewerAttributes, HTMLElement>;

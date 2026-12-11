@@ -42,11 +42,12 @@ export function EsqueletoTarjeta() {
 
 // Tapa el visor 3D o el recorrido mientras baja el modelo. La barra muestra el avance real de la descarga (0 a 1).
 // El contenedor tiene que ser relative y tener su alto propio.
-export function CargandoVisor({ texto, progreso = 0 }: { texto: string; progreso?: number }) {
+// Con sobreImagen deja ver el póster del visor y muestra el aviso en una píldora abajo.
+export function CargandoVisor({ texto, progreso = 0, sobreImagen = false }: { texto: string; progreso?: number; sobreImagen?: boolean }) {
     return (
-        <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-xl bg-gray-100">
-            <Rotate3d aria-hidden="true" className="size-10 text-gray-400 animate-pulse motion-reduce:animate-none" />
-            <p className="text-sm text-gray-600">{texto}…</p>
+        <div role="status" className={`absolute inset-0 flex flex-col items-center gap-3 overflow-hidden rounded-xl pointer-events-none ${sobreImagen ? 'justify-end pb-5' : 'justify-center bg-gray-100'}`}>
+            {!sobreImagen && <Rotate3d aria-hidden="true" className="size-10 text-gray-400 animate-pulse motion-reduce:animate-none" />}
+            <p className={`text-sm ${sobreImagen ? 'rounded-full bg-white/95 px-4 py-2 font-medium text-gray-800 shadow' : 'text-gray-600'}`}>{texto}…</p>
             {/* Solo aparece con el primer dato de avance; si el servidor no informa el tamaño, queda el texto. */}
             {progreso > 0 && (
                 <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-gray-200">

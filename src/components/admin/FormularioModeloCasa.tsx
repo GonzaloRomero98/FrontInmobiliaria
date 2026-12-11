@@ -2,6 +2,7 @@
 
 import SubidaImagen from "@/components/SubidaImagen";
 import SubidaModelo3d from "@/components/SubirArchivo";
+import Visor3D, { type Vista3d } from "@/components/Visor3D";
 import { getCaracteristicas } from "@/services/caracteristica.service";
 import { actualizarModeloCasa, crearModeloCasa, nombreModeloDisponible } from "@/services/modeloCasa.service";
 import { getNormativa, getProyectos } from "@/services/proyecto.service";
@@ -20,7 +21,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
-import { SUPERFICIE, PANEL_PRIMARIO, NORMAL, CAMPO_PANEL } from "@/lib/estilos";
+import { SUPERFICIE, PANEL_PRIMARIO, PANEL_SECUNDARIO, NORMAL, COMPACTO, CAMPO_PANEL } from "@/lib/estilos";
 
 const esquemaBase = z.object({
     id_proyecto: z.string().min(1, 'Selecciona el proyecto'),
@@ -119,6 +120,12 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
     const [progresoModelo3d, setProgresoModelo3d] = useState(0);
     const [progresoPlano, setProgresoPlano] = useState(0);
 
+    // null = encuadre automático del visor.
+    const [vista3d, setVista3d] = useState<Vista3d | null>(modelo?.camara3d ? { camara: modelo.camara3d, objetivo: modelo.camaraObjetivo ?? '' } : null);
+    // La vista previa muestra el archivo recién elegido (sin subirlo) o el modelo ya guardado.
+    const urlLocal3d = useMemo(() => archivoModelo3D ? URL.createObjectURL(archivoModelo3D) : null, [archivoModelo3D]);
+    useEffect(() => () => { if (urlLocal3d) URL.revokeObjectURL(urlLocal3d); }, [urlLocal3d]);
+
     const esquema = useMemo(() => crearEsquema(!!modelo), [modelo]);
     const{register, handleSubmit, watch, setValue, setError:setFormError, formState:{errors,isSubmitting}}=useForm<FormValues>({
         resolver: zodResolver(esquema),
@@ -129,6 +136,7 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
     const conError = (campo: keyof typeof errors) =>
         errors[campo] ? { "aria-invalid": true, "aria-describedby": `${id}-${campo}` } : {};
     const quitarModelo3d = watch('quitarModelo3d');
+    const urlPrevia3d = quitarModelo3d ? null : urlLocal3d ?? modelo?.modelo3dUrl ?? null;
     const quitarPlano = watch('quitarPlano');
     const esCasa = watch('tipoVivienda') === 'CASA';
     const idProyecto = watch('id_proyecto');
@@ -223,6 +231,8 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
                 moneda: dataForm.moneda as Moneda,
                 gastosComunes: dataForm.gastosComunes ? Number(dataForm.gastosComunes) : null,
                 planoUrl,
+                camara3d: vista3d?.camara ?? null,
+                camaraObjetivo: vista3d?.objetivo || null,
                 subsidios: dataForm.subsidios,
                 bono: dataForm.bono || null,
                 imgPrincipal,
@@ -485,6 +495,24 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
                         <SubidaModelo3d archivoSeleccionado={setArchivoModelo3D} progreso={progresoModelo3d} subiendo={subiendoModelo3D} />
                     )}
                     <p className="text-xs text-gray-500 mt-1">Sin modelo 3D la ficha muestra la imagen principal.</p>
+                    {urlPrevia3d && (
+                        <div className="mt-4 flex flex-col gap-2">
+                            <p className="text-sm font-medium">Vista inicial del 3D</p>
+                            <p className="text-xs text-gray-600">Gira y acerca el modelo hasta que la casa se vea bien. Para moverlo de lado usa clic derecho o dos dedos. Luego presiona «Usar esta vista».</p>
+                            <Visor3D key={urlPrevia3d} idModelo={modelo?.id ?? ''} modeloUrl={urlPrevia3d} titulo={watch('nombreModelo') || 'el modelo'}
+                                altura={320} rotarAutomatico={false} camara={vista3d?.camara} objetivo={vista3d?.objetivo} alUsarVista={setVista3d} />
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                                <span role="status" className="text-gray-700">
+                                    {vista3d ? <>Vista elegida: <code>{vista3d.camara}</code>. Se guarda junto con el modelo.</> : 'Vista automática.'}
+                                </span>
+                                {vista3d && (
+                                    <button type="button" onClick={() => setVista3d(null)} className={`${PANEL_SECUNDARIO} ${COMPACTO}`}>
+                                        Volver a la automática
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div>
