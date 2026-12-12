@@ -6,10 +6,10 @@ import Link from "next/link";
 import { avisar } from "@/components/Dialogos";
 import { usePanel } from "@/components/panel/PanelLayout";
 import { mensajeError } from "@/lib/errores";
-import { CotizacionEmitida, folioCotizacion } from "@/types/solicitud";
+import { CotizacionEmitida, DatosCotizacion, folioCotizacion } from "@/types/solicitud";
 import EtapaEntrega from "@/components/EtapaEntrega";
 import { calcularCredito } from "@/lib/hipotecario";
-import { equivalencia, formatearCLP, formatearNumero, formatearPrecio, plural } from "@/lib/formato";
+import { equivalencia, formatearCLP, formatearNumero, formatearPrecio, plural, precioConDescuento, textosBeneficios } from "@/lib/formato";
 import { fechaUF, type ValorUF } from "@/lib/uf";
 import { emitirCotizacion, FichaSolicitud, getSolicitud } from "@/services/solicitud.service";
 import { ETIQUETA_ESTADO, ETIQUETA_TIPO_VIVIENDA } from "@/types/modeloCasa";
@@ -118,11 +118,21 @@ export default function Cotizacion({ idSolicitud, idCotizacion, uf: ufDelDia }: 
     const { proyecto } = modelo;
     const d = emitida?.datos;
     const { pie, tasa, plazo, validez, nota } = d ?? condiciones;
-    const precio = d?.precio ?? Number(modelo.precio);
+    const precioLista = d?.precio ?? Number(modelo.precio);
     const moneda = d?.moneda ?? modelo.moneda;
     const uf = d ? d.uf : ufDelDia;
     const valorUF = uf?.valor ?? null;
     const esVenta = (d?.tipoOperacion ?? modelo.tipoOperacion) === 'VENTA';
+    // Los beneficios salen de lo congelado; las cotizaciones emitidas antes de que existieran solo tenían el bono del modelo.
+    const conBeneficios: Pick<DatosCotizacion, 'bono' | 'descuentoPct' | 'pieCuotas' | 'prestamoPiePct'> = !d ? modelo : 'descuentoPct' in d ? d : { bono: modelo.bono };
+    const beneficios = {
+        bono: conBeneficios.bono ?? null,
+        descuentoPct: conBeneficios.descuentoPct ?? null,
+        pieCuotas: conBeneficios.pieCuotas ?? null,
+        prestamoPiePct: conBeneficios.prestamoPiePct ?? null,
+    };
+    const precio = precioConDescuento({ precio: precioLista, descuentoPct: beneficios.descuentoPct });
+    const otrosBeneficios = textosBeneficios({ ...beneficios, descuentoPct: null });
     const credito = calcularCredito({ precio, piePorcentaje: pie, tasaAnual: tasa, plazoAnios: plazo });
     const monto = (v: number) => formatearPrecio(v, moneda);
     const otra = (v: number) => equivalencia(v, moneda, valorUF);
@@ -230,8 +240,16 @@ export default function Cotizacion({ idSolicitud, idCotizacion, uf: ufDelDia }: 
                 </div>
 
                 <dl className="text-sm border-t pt-2">
-                    <Fila etiqueta={esVenta ? 'Precio' : 'Arriendo mensual'} valor={monto(precio)} detalle={otra(precio)} />
-                    {modelo.bono && <Fila etiqueta="Bono" valor={modelo.bono} />}
+                    {beneficios.descuentoPct ? (
+                        <>
+                            <Fila etiqueta="Precio de lista" valor={monto(precioLista)} detalle={otra(precioLista)} />
+                            <Fila etiqueta={`Descuento (${formatearNumero(beneficios.descuentoPct)} %)`} valor={`− ${monto(precioLista - precio)}`} />
+                            <Fila etiqueta="Precio con descuento" valor={monto(precio)} detalle={otra(precio)} />
+                        </>
+                    ) : (
+                        <Fila etiqueta={esVenta ? 'Precio' : 'Arriendo mensual'} valor={monto(precio)} detalle={otra(precio)} />
+                    )}
+                    {otrosBeneficios.length > 0 && <Fila etiqueta="Beneficios" valor={otrosBeneficios.join(' · ')} />}
                     {modelo.subsidios?.length > 0 && <Fila etiqueta="Apto para subsidio" valor={modelo.subsidios.join(', ')} />}
                     {modelo.gastosComunes != null && <Fila etiqueta="Gastos comunes" valor={`${formatearCLP(modelo.gastosComunes)} al mes`} />}
                     {esVenta && (

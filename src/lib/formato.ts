@@ -28,12 +28,33 @@ export function equivalencia(precio: number, moneda: Moneda, valorUF: number | n
     return moneda === 'UF' ? formatearCLP(precio * valorUF) : formatearUF(precio / valorUF);
 }
 
-// Precio desde en UF: el menor de los modelos en venta que no están vendidos.
+// Precio que paga el comprador: el de lista menos el descuento. Mismo cálculo que precioFinal del backend.
+export function precioConDescuento(m: Pick<ModeloCasa, 'precio' | 'descuentoPct'>): number {
+    return Number(m.precio) * (1 - (m.descuentoPct ?? 0) / 100);
+}
+
+// Precio con descuento en UF. Los precios en pesos se convierten con la UF del día; sin ese valor, null.
+export function precioFinalUF(m: Pick<ModeloCasa, 'precio' | 'descuentoPct' | 'moneda'>, valorUF: number | null): number | null {
+    const precio = precioConDescuento(m);
+    return m.moneda === 'UF' ? precio : valorUF ? precio / valorUF : null;
+}
+
+// Beneficios de la venta como textos cortos para chips, en el orden en que los muestran las inmobiliarias.
+export function textosBeneficios(m: Pick<ModeloCasa, 'descuentoPct' | 'pieCuotas' | 'prestamoPiePct' | 'bono'>): string[] {
+    return [
+        m.descuentoPct ? `${formatearNumero(m.descuentoPct)} % de descuento aplicado` : null,
+        m.pieCuotas ? `Pie en ${plural(m.pieCuotas, 'cuota', 'cuotas')}` : null,
+        m.prestamoPiePct ? `Préstamo para el pie hasta ${formatearNumero(m.prestamoPiePct)} %` : null,
+        m.bono,
+    ].filter((t): t is string => !!t);
+}
+
+// Precio desde en UF: el menor de los modelos en venta que no están vendidos, con su descuento.
 // Los precios en pesos se convierten con la UF del día; sin ese valor se omiten.
-export function precioDesdeUF(modelos: Pick<ModeloCasa, 'tipoOperacion' | 'estado' | 'precio' | 'moneda'>[], valorUF: number | null): number | null {
+export function precioDesdeUF(modelos: Pick<ModeloCasa, 'tipoOperacion' | 'estado' | 'precio' | 'moneda' | 'descuentoPct'>[], valorUF: number | null): number | null {
     const precios = modelos
         .filter((m) => m.tipoOperacion === 'VENTA' && m.estado !== 'VENDIDO')
-        .map((m) => m.moneda === 'UF' ? Number(m.precio) : valorUF ? Number(m.precio) / valorUF : null)
+        .map((m) => precioFinalUF(m, valorUF))
         .filter((p): p is number => p !== null);
     return precios.length ? Math.min(...precios) : null;
 }
