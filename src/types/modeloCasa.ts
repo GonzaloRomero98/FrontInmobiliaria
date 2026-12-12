@@ -59,6 +59,10 @@ export interface ModeloCasa{
     planoUrl:string | null;
     subsidios:Subsidio[];
     bono:string | null;
+    // Beneficios de la venta; null = sin ese beneficio.
+    descuentoPct:number | null;
+    pieCuotas:number | null;
+    prestamoPiePct:number | null;
     imgPrincipal: string;
     estado:EstadoModelo;
     unidades:number;
@@ -93,6 +97,9 @@ export interface ModeloCasaInput{
     planoUrl?:string | null;
     subsidios:Subsidio[];
     bono:string | null;
+    descuentoPct?:number | null;
+    pieCuotas?:number | null;
+    prestamoPiePct?:number | null;
     imgPrincipal: string;
     caracteristicasID:number[];
     unidades?:number;

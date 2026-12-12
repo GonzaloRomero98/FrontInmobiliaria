@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import Visor3D from "./Visor3D";
 import { useComparador } from "@/lib/comparador";
-import { formatearNumero, formatearPrecio } from "@/lib/formato";
+import { formatearNumero, formatearPrecio, precioConDescuento, textosBeneficios } from "@/lib/formato";
 import { ModeloCasa } from "@/types/modeloCasa";
 
 interface Fila {
@@ -16,7 +16,7 @@ interface Fila {
 }
 
 function precioPorM2(m: ModeloCasa): number | null {
-    return m.superficieConstruida > 0 ? m.precio / m.superficieConstruida : null;
+    return m.superficieConstruida > 0 ? precioConDescuento(m) / m.superficieConstruida : null;
 }
 
 export default function TablaComparacion({ modelos }: { modelos: ModeloCasa[] }) {
@@ -39,13 +39,14 @@ export default function TablaComparacion({ modelos }: { modelos: ModeloCasa[] })
     const moneda = modelos[0]?.moneda;
 
     const filas: Fila[] = [
-        { etiqueta: 'Precio', valor: (m) => m.precio, mostrar: (m) => formatearPrecio(m.precio, m.moneda), mejor: mismaMoneda ? 'menor' : undefined },
+        { etiqueta: 'Precio', valor: precioConDescuento, mostrar: (m) => formatearPrecio(precioConDescuento(m), m.moneda), mejor: mismaMoneda ? 'menor' : undefined },
         {
             etiqueta: 'Precio por m²', valor: precioPorM2,
             mostrar: (m) => { const v = precioPorM2(m); return v === null ? '—' : formatearPrecio(v, m.moneda); },
             mejor: mismaMoneda ? 'menor' : undefined,
         },
         { etiqueta: 'Operación', valor: (m) => m.tipoOperacion === 'VENTA' ? 'Venta' : 'Arriendo' },
+        { etiqueta: 'Beneficios', valor: (m) => (m.tipoOperacion === 'VENTA' ? textosBeneficios(m) : []).join(' · ') || '—' },
         { etiqueta: 'Ubicación', valor: (m) => `${m.proyecto.nombre}, ${m.proyecto.ciudad.nombre}` },
         { etiqueta: 'Dormitorios', valor: (m) => m.dormitorios, mejor: 'mayor' },
         { etiqueta: 'Baños', valor: (m) => m.banos, mejor: 'mayor' },

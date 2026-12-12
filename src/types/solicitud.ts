@@ -78,6 +78,11 @@ export interface DatosCotizacion {
     plazo: number;
     validez: number;
     nota: string;
+    // Beneficios al emitir; las cotizaciones anteriores a la Fase 2 no los traen.
+    bono?: string | null;
+    descuentoPct?: number | null;
+    pieCuotas?: number | null;
+    prestamoPiePct?: number | null;
 }
 
 export interface CotizacionEmitida {
