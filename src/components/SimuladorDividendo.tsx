@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from "react";
-import { calcularCredito, CARGA_FINANCIERA_MAXIMA } from "@/lib/hipotecario";
+import { calcularCredito, CARGA_FINANCIERA_MAXIMA, SUPUESTOS_REFERENCIALES } from "@/lib/hipotecario";
 import { formatearCLP, formatearUF } from "@/lib/formato";
 import { Moneda } from "@/types/modeloCasa";
+import CuantoPuedoComprar from "./CuantoPuedoComprar";
 
 interface SimuladorDividendoProps {
     precio: number;
@@ -13,10 +14,31 @@ interface SimuladorDividendoProps {
 
 const PLAZOS = [15, 20, 25, 30];
 
-export default function SimuladorDividendo({ precio, moneda, valorUF }: SimuladorDividendoProps) {
-    const [pie, setPie] = useState(20);
-    const [tasa, setTasa] = useState(4.5);
-    const [plazo, setPlazo] = useState(25);
+const PESTANAS = [['precio', 'Desde el precio'], ['presupuesto', '¿Cuánto puedo comprar?']] as const;
+
+export default function SimuladorDividendo(props: SimuladorDividendoProps) {
+    const [pestana, setPestana] = useState<(typeof PESTANAS)[number][0]>('precio');
+
+    return (
+        <section className="p-4 border rounded-xl flex flex-col gap-4" aria-labelledby="titulo-simulador">
+            <h3 id="titulo-simulador" className="font-semibold text-lg">Simula tu crédito</h3>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1" role="group" aria-label="Tipo de simulación">
+                {PESTANAS.map(([id, texto]) => (
+                    <button key={id} type="button" aria-pressed={pestana === id} onClick={() => setPestana(id)}
+                        className={`min-h-11 rounded-lg px-2 text-sm font-medium ${pestana === id ? 'bg-white shadow-sm text-marca' : 'text-gray-700 hover:text-marca'}`}>
+                        {texto}
+                    </button>
+                ))}
+            </div>
+            {pestana === 'precio' ? <DesdeElPrecio {...props} /> : <CuantoPuedoComprar valorUF={props.valorUF} />}
+        </section>
+    );
+}
+
+function DesdeElPrecio({ precio, moneda, valorUF }: SimuladorDividendoProps) {
+    const [pie, setPie] = useState<number>(SUPUESTOS_REFERENCIALES.piePorcentaje);
+    const [tasa, setTasa] = useState<number>(SUPUESTOS_REFERENCIALES.tasaAnual);
+    const [plazo, setPlazo] = useState<number>(SUPUESTOS_REFERENCIALES.plazoAnios);
 
     const resultado = calcularCredito({ precio, piePorcentaje: pie, tasaAnual: tasa, plazoAnios: plazo });
 
@@ -33,9 +55,7 @@ export default function SimuladorDividendo({ precio, moneda, valorUF }: Simulado
     }
 
     return (
-        <section className="p-4 border rounded-xl flex flex-col gap-4" aria-labelledby="titulo-simulador">
-            <h3 id="titulo-simulador" className="font-semibold text-lg">Simula tu dividendo</h3>
-
+        <div className="flex flex-col gap-4">
             <label className="flex flex-col gap-1 text-sm">
                 <span className="flex justify-between"><span>Pie</span><strong>{pie}%</strong></span>
                 <input type="range" min={10} max={50} step={5} value={pie} onChange={(e) => setPie(Number(e.target.value))} />
@@ -86,6 +106,6 @@ export default function SimuladorDividendo({ precio, moneda, valorUF }: Simulado
                 La renta sugerida supone que el dividendo no supera el {CARGA_FINANCIERA_MAXIMA * 100}% de tus ingresos,
                 criterio habitual de los bancos. Consulta la tasa vigente y tu evaluación con tu banco.
             </p>
-        </section>
+        </div>
     );
 }

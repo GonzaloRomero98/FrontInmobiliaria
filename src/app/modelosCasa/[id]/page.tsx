@@ -9,7 +9,7 @@ import BotonComparar from "@/components/BotonComparar";
 import SimuladorDividendo from "@/components/SimuladorDividendo";
 import { getModeloCasaById } from "@/services/modeloCasa.service";
 import { fechaUF, obtenerValorUF } from "@/lib/uf";
-import { equivalencia, formatearCLP, formatearNumero, formatearPrecio, plural, textoQuedan } from "@/lib/formato";
+import { equivalencia, formatearCLP, formatearNumero, formatearPrecio, plural, precioConDescuento, textoQuedan, textosBeneficios } from "@/lib/formato";
 import { ChevronLeft } from "lucide-react";
 import { URL_SITIO } from "@/lib/sitio";
 import { ETIQUETA_ESTADO, ETIQUETA_TIPO_VIVIENDA, imagenesModelo } from "@/types/modeloCasa";
@@ -37,13 +37,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     const modelo = await obtenerModelo((await params).id);
     if (!modelo) return { title: 'Propiedad no encontrada' };
     const operacion = modelo.tipoOperacion === 'VENTA' ? 'en venta' : 'en arriendo';
-    const descripcion = `${plural(modelo.dormitorios, 'dormitorio', 'dormitorios')}, ${plural(modelo.banos, 'baño', 'baños')}, ${formatearNumero(modelo.superficieConstruida)} m² ${operacion} en ${modelo.proyecto.ciudad.nombre}. ${formatearPrecio(modelo.precio, modelo.moneda)}. Recórrela en 3D.`;
+    const descripcion = `${plural(modelo.dormitorios, 'dormitorio', 'dormitorios')}, ${plural(modelo.banos, 'baño', 'baños')}, ${formatearNumero(modelo.superficieConstruida)} m² ${operacion} en ${modelo.proyecto.ciudad.nombre}. ${formatearPrecio(precioConDescuento(modelo), modelo.moneda)}. Recórrela en 3D.`;
     return {
         title: `${modelo.nombreModelo} · ${modelo.proyecto.nombre}`,
         description: descripcion,
         alternates: { canonical: `/modelosCasa/${modelo.id}` },
         openGraph: {
-            title: `${modelo.nombreModelo} ${operacion} · ${formatearPrecio(modelo.precio, modelo.moneda)}`,
+            title: `${modelo.nombreModelo} ${operacion} · ${formatearPrecio(precioConDescuento(modelo), modelo.moneda)}`,
             description: descripcion,
             images: modelo.imgPrincipal ? [{ url: modelo.imgPrincipal, alt: modelo.nombreModelo }] : undefined,
         },
@@ -56,7 +56,9 @@ export default async function DetallePropiedadID({params}:{params:Promise<{id:st
     if (!modelo) notFound();
 
     const uf = await obtenerValorUF();
-    const precio = Number(modelo.precio);
+    // Lo que se muestra y se simula es lo que paga el comprador, con el descuento aplicado.
+    const precio = precioConDescuento(modelo);
+    const beneficios = modelo.tipoOperacion === 'VENTA' ? textosBeneficios(modelo) : [];
     const otraMoneda = equivalencia(precio, modelo.moneda, uf?.valor ?? null);
     const urlActual = `${URL_SITIO}/modelosCasa/${modelo.id}`;
 
@@ -100,6 +102,9 @@ export default async function DetallePropiedadID({params}:{params:Promise<{id:st
                 <section aria-label="Precio" className="border rounded-2xl p-5 flex flex-col gap-4 lg:col-start-3 lg:row-start-1">
                     <div>
                         <p className="text-sm text-gray-600">{modelo.tipoOperacion === 'VENTA' ? 'Precio de venta' : 'Arriendo mensual'}</p>
+                        {beneficios.length > 0 && modelo.descuentoPct ? (
+                            <p className="text-gray-600"><span className="sr-only">Precio de lista: </span><s>{formatearPrecio(modelo.precio, modelo.moneda)}</s></p>
+                        ) : null}
                         <p className="font-titulo text-3xl font-bold text-acento">{formatearPrecio(precio, modelo.moneda)}</p>
                         {otraMoneda && (
                             <p className="text-sm text-gray-600 mt-1">≈ {otraMoneda} · UF {formatearCLP(uf!.valor)} al {fechaUF(uf!)}</p>
@@ -111,13 +116,15 @@ export default async function DetallePropiedadID({params}:{params:Promise<{id:st
                     {modelo.estado === 'DISPONIBLE' && (
                         <p className="text-sm font-medium text-gray-900">{textoQuedan(modelo)}</p>
                     )}
-                    {(modelo.bono || modelo.subsidios?.length > 0) && (
-                        <div className="flex flex-wrap gap-2">
-                            {modelo.bono && <span className="bg-acento-suave text-acento text-sm font-semibold px-3 py-1 rounded-full">{modelo.bono}</span>}
-                            {modelo.subsidios?.map((s) => (
-                                <span key={s} className="border border-gray-300 text-gray-700 text-sm px-3 py-1 rounded-full">Apto subsidio {s}</span>
+                    {(beneficios.length > 0 || modelo.subsidios?.length > 0) && (
+                        <ul className="flex flex-wrap gap-2" aria-label="Beneficios">
+                            {beneficios.map((b) => (
+                                <li key={b} className="bg-acento-suave text-acento text-sm font-semibold px-3 py-1 rounded-full">{b}</li>
                             ))}
-                        </div>
+                            {modelo.subsidios?.map((s) => (
+                                <li key={s} className="border border-gray-300 text-gray-700 text-sm px-3 py-1 rounded-full">Apto subsidio {s}</li>
+                            ))}
+                        </ul>
                     )}
                     <div className="flex flex-col gap-2">
                         <a href="#contacto" className={`${BOTON_PRIMARIO} min-h-12 px-5`}>

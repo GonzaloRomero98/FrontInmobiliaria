@@ -3,12 +3,21 @@ import Image from "next/image";
 import { ArrowRight, House, Images } from "lucide-react";
 import Link from "next/link";
 import BotonComparar from "./BotonComparar";
-import { equivalencia, formatearCLP, formatearNumero, formatearPrecio, plural, textoQuedan } from "@/lib/formato";
+import { equivalencia, formatearCLP, formatearNumero, formatearPrecio, formatearUF, plural, precioConDescuento, textoQuedan, textosBeneficios } from "@/lib/formato";
+import { dividendoReferencial, SUPUESTOS_REFERENCIALES } from "@/lib/hipotecario";
 import { BOTON_TARJETA, ETIQUETA_FOTO, TARJETA } from "@/lib/estilos";
 
 export default function ModeloCasaCard({modelo, valorUF = null}:{modelo:ModeloCasa; valorUF?: number | null}){
     const cantidadFotos = imagenesModelo(modelo).length;
-    const otraMoneda = equivalencia(Number(modelo.precio), modelo.moneda, valorUF);
+    const enVenta = modelo.tipoOperacion === 'VENTA';
+    const precio = precioConDescuento(modelo);
+    const otraMoneda = equivalencia(precio, modelo.moneda, valorUF);
+    // En pesos, como lo muestran las inmobiliarias; en UF solo si no hay valor del día.
+    const dividendoUF = enVenta ? dividendoReferencial(precio) : null;
+    const dividendo = dividendoUF === null ? null
+        : modelo.moneda === 'CLP' ? formatearCLP(dividendoUF)
+        : valorUF ? formatearCLP(dividendoUF * valorUF) : formatearUF(dividendoUF);
+    const beneficios = enVenta ? textosBeneficios(modelo) : [];
     const foto = modelo.imgPrincipal ?? modelo.proyecto.imagenPortada;
     const idTitulo = `modelo-${modelo.id}-titulo`;
     return(
@@ -44,10 +53,33 @@ export default function ModeloCasaCard({modelo, valorUF = null}:{modelo:ModeloCa
                         <p className="mt-1 text-sm text-gray-600">{modelo.proyecto.nombre} · {modelo.proyecto.ciudad.nombre}</p>
                     </div>
 
-                    <p>
-                        <span className="font-titulo text-xl font-bold text-acento">{formatearPrecio(modelo.precio, modelo.moneda)}</span>
-                        {otraMoneda && <span className="block text-sm text-gray-600">≈ {otraMoneda}</span>}
-                    </p>
+                    <div>
+                        {modelo.descuentoPct ? (
+                            <p className="text-sm text-gray-600">
+                                <span className="sr-only">Precio de lista: </span>
+                                <s>{formatearPrecio(modelo.precio, modelo.moneda)}</s>
+                            </p>
+                        ) : null}
+                        <p>
+                            {modelo.descuentoPct ? <span className="sr-only">Precio con descuento: </span> : null}
+                            <span className="font-titulo text-xl font-bold text-acento">{formatearPrecio(precio, modelo.moneda)}</span>
+                            {otraMoneda && <span className="block text-sm text-gray-600">≈ {otraMoneda}</span>}
+                        </p>
+                        {dividendo !== null && (
+                            <p className="mt-1 text-sm text-gray-700">
+                                Dividendo estimado <strong className="font-semibold">{dividendo}</strong> al mes
+                                <span className="block text-xs text-gray-600">Referencial: {SUPUESTOS_REFERENCIALES.piePorcentaje} % de pie, {SUPUESTOS_REFERENCIALES.plazoAnios} años, tasa {formatearNumero(SUPUESTOS_REFERENCIALES.tasaAnual)} %</span>
+                            </p>
+                        )}
+                    </div>
+
+                    {beneficios.length > 0 && (
+                        <ul className="flex flex-wrap gap-1.5" aria-label="Beneficios">
+                            {beneficios.map((b) => (
+                                <li key={b} className="rounded-full bg-acento-suave px-2.5 py-1 text-xs font-semibold text-acento">{b}</li>
+                            ))}
+                        </ul>
+                    )}
 
                     <div>
                         <p className="flex flex-wrap gap-x-3 text-sm text-gray-700">

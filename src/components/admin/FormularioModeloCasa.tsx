@@ -39,6 +39,10 @@ const esquemaBase = z.object({
     gastosComunes: z.string().regex(/^\d*$/, 'Monto en pesos, sin puntos ni decimales').optional(),
     subsidios: z.array(z.enum(['DS1', 'DS19'])),
     bono: z.string().trim().max(150, 'Máximo 150 caracteres').optional(),
+    // Mismos topes que el backend: 30 % de descuento o de préstamo para el pie, pie en hasta 60 cuotas.
+    descuentoPct: z.string().regex(/^$|^(30(\.0{1,2})?|[12]?\d(\.\d{1,2})?)$/, 'Entre 0,01 y 30, con hasta 2 decimales').refine((v) => v === '' || Number(v) > 0, 'Debe ser mayor que 0').optional(),
+    pieCuotas: z.string().regex(/^$|^([1-9]|[1-5]\d|60)$/, 'Entre 1 y 60 cuotas').optional(),
+    prestamoPiePct: z.string().regex(/^$|^(30(\.0{1,2})?|[12]?\d(\.\d{1,2})?)$/, 'Entre 0,01 y 30, con hasta 2 decimales').refine((v) => v === '' || Number(v) > 0, 'Debe ser mayor que 0').optional(),
     quitarPlano: z.boolean().optional(),
     imgPrincipal: z.string().optional(),
     quitarModelo3d: z.boolean().optional(),
@@ -94,6 +98,9 @@ function valoresIniciales(modelo?: ModeloCasa): Partial<FormValues> {
         gastosComunes: modelo.gastosComunes == null ? '' : String(modelo.gastosComunes),
         subsidios: modelo.subsidios ?? [],
         bono: modelo.bono ?? '',
+        descuentoPct: modelo.descuentoPct == null ? '' : String(modelo.descuentoPct),
+        pieCuotas: modelo.pieCuotas == null ? '' : String(modelo.pieCuotas),
+        prestamoPiePct: modelo.prestamoPiePct == null ? '' : String(modelo.prestamoPiePct),
         quitarModelo3d: false,
         quitarPlano: false,
         publicado: modelo.activo,
@@ -139,6 +146,7 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
     const urlPrevia3d = quitarModelo3d ? null : urlLocal3d ?? modelo?.modelo3dUrl ?? null;
     const quitarPlano = watch('quitarPlano');
     const esCasa = watch('tipoVivienda') === 'CASA';
+    const esVenta = watch('tipoOperacion') === 'VENTA';
     const idProyecto = watch('id_proyecto');
 
     // Se guarda junto al id del proyecto para no mostrar la normativa del proyecto anterior mientras carga la nueva.
@@ -235,6 +243,10 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
                 camaraObjetivo: vista3d?.objetivo || null,
                 subsidios: dataForm.subsidios,
                 bono: dataForm.bono || null,
+                // En arriendo no aplican: se mandan vacíos y el backend igual los borra.
+                descuentoPct: esVenta && dataForm.descuentoPct ? Number(dataForm.descuentoPct) : null,
+                pieCuotas: esVenta && dataForm.pieCuotas ? Number(dataForm.pieCuotas) : null,
+                prestamoPiePct: esVenta && dataForm.prestamoPiePct ? Number(dataForm.prestamoPiePct) : null,
                 imgPrincipal,
                 caracteristicasID: caracteristicaSeleccionadas,
                 activo: dataForm.publicado,
@@ -470,6 +482,32 @@ export default function FormularioModeloCasa({ modelo }: { modelo?: ModeloCasa }
                         </label>
                         {errors.bono && <p id={`${id}-bono`} role="alert" className="text-red-700 text-sm mt-1">{errors.bono.message}</p>}
                     </div>
+
+                    {esVenta && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label className={ETIQUETA}>
+                                    Descuento sobre el precio, % (opcional)
+                                    <input {...register('descuentoPct')} {...conError('descuentoPct')} type="number" min="0.01" max="30" step="0.01" placeholder="Ej.: 5" className={CAMPO} />
+                                </label>
+                                {errors.descuentoPct && <p id={`${id}-descuentoPct`} role="alert" className="text-red-700 text-sm mt-1">{errors.descuentoPct.message}</p>}
+                            </div>
+                            <div>
+                                <label className={ETIQUETA}>
+                                    Pie en cuotas, n.º de cuotas (opcional)
+                                    <input {...register('pieCuotas')} {...conError('pieCuotas')} type="number" min="1" max="60" step="1" placeholder="Ej.: 36" className={CAMPO} />
+                                </label>
+                                {errors.pieCuotas && <p id={`${id}-pieCuotas`} role="alert" className="text-red-700 text-sm mt-1">{errors.pieCuotas.message}</p>}
+                            </div>
+                            <div>
+                                <label className={ETIQUETA}>
+                                    Préstamo para el pie, % del precio (opcional)
+                                    <input {...register('prestamoPiePct')} {...conError('prestamoPiePct')} type="number" min="0.01" max="30" step="0.01" placeholder="Ej.: 10" className={CAMPO} />
+                                </label>
+                                {errors.prestamoPiePct && <p id={`${id}-prestamoPiePct`} role="alert" className="text-red-700 text-sm mt-1">{errors.prestamoPiePct.message}</p>}
+                            </div>
+                        </div>
+                    )}
                 </fieldset>
 
                 <fieldset className={SECCION}>
