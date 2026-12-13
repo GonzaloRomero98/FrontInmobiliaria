@@ -1,0 +1,59 @@
+b0ba561 creo el proyecto con create next app
+7d35b14 primer commit: listado de propiedades y conexion con la api
+ecf6261 agrego el panel de admin, proyectos, modelos de casa y la pagina publica
+966e11e agrego el logo y arreglos en las paginas del admin
+5c48a06 permito las imagenes del bucket de s3 para subir al servidor
+38a1864 agrego etapa de entrega y tabla de comparacion de modelos
+d21c23a mejoro el diseño de la pagina, agrego la navbar y el panel de secretario
+c8bd621 refresco el catalogo cuando el admin hace cambios
+5a1bc96 agrego unidades por modelo en el admin y validacion de rut
+d5ab0ad ahora se puede reservar desde la bandeja y se ven las unidades disponibles
+170327f arreglo singular y plural en el inventario de casas
+a3a487f arreglo errores en reservas cuando no hay unidades
+b4fd0ff cambio los textos de la pagina principal
+1125ec9 mejoro la auditoria y ahora un proyecto se puede volver a publicar
+8de3c8b cambio las fuentes de la pagina
+386db17 agrego el diseño de los paneles de admin y secretario
+85500ec mejoro el panel de auditoria y los paneles del admin
+f352378 mejoro el diseño del mapa
+61225fd mejoras visuales en formularios, comparador y mapa
+3a7c0d8 agrego el escaner QR y la realidad aumentada
+1c41dbc mejoro el diseño de la pagina del modelo y del proyecto
+81d5111 agrego el recorrido interior de la casa en realidad aumentada
+5fd0db7 actualizo model-viewer
+375d314 mejoro el panel de secretaria y las solicitudes
+008d029 arreglos en login y cerrar sesion
+84924ed agrego texto de auditoria en la pagina de privacidad
+3dfe9ed borro imagenes de ejemplo que ya no se usan
+8270883 mejoro el recorrido en realidad aumentada
+44e397d arreglo que la realidad aumentada se caia al salir
+c174a4f valido los metros cuadrados segun la normativa y mejoro varias paginas
+c2d0d31 mejoro el diseño al subir archivos
+cc9d7b9 actualizo next
+c5f2906 mejoro el mensaje al pedir informacion de una casa
+f9fcae5 saco la cabecera x-powered-by por seguridad
+afe4ae0 nuevo diseño del inicio y el buscador, realidad aumentada en el segundo piso
+09e780f mejoro el buscador del inicio
+103374c mejoro filtros, buscador y simulador de dividendo
+fbd387d pequeños arreglos visuales
+8cfd0ba agrego horarios de la sala de ventas para agendar visitas
+89bc2bd mejoro la bandeja de entrada de solicitudes
+5b2a6e4 arreglos visuales en el comparador y filtros
+041ba79 unifico estilos en el buscador, encabezado y tarjetas
+37f3226 unifico el diseño de los paneles con estilos comunes
+70ad54e actualizo metadatos
+60bef79 agrego formulario para agendar visita y arreglo algunos errores
+5c85c43 agrego pantallas de carga a los paneles
+ccc0de2 mejoras visuales en paginas que faltaban
+e483b4c agrego 2 apis nuevas para obtener el valor de la uf
+b765526 arreglos visuales para celular
+5a72380 ahora se puede elegir la direccion en el mapa
+b05ac2c cambio el visor de la galeria para la realidad aumentada
+8bcd7a8 agrego el modulo de arriendo y el panel de propietario
+f79c6d5 cambio secretario por ejecutivo de ventas y empiezo a mejorar reservas
+c8fcf2c agrego stripcenters con locales y animaciones
+0560be1 mejoro los textos y agrego enlace a locales en arriendo
+62a3c2b mejoro algunos textos de la interfaz
+bd0c0d4 agrego arriendo para viviendas y stripcenters
+20fe9cf mejoro el visor 3d, agrego pantalla completa y avisos del modelo
+fe47d2e agrego dividendo estimado, beneficios y simulador de cuanto puedo comprar
