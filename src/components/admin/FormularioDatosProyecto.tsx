@@ -65,7 +65,7 @@ export default function FormularioDatosProyecto({ proyecto, onGuardado }: { proy
 
             <label className="flex flex-col gap-1 text-sm">
                 Nombre
-                <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={150} className={CAMPO_PANEL} />
+                <input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={150} className={CAMPO_PANEL} />
             </label>
 
             <label className="flex flex-col gap-1 text-sm">

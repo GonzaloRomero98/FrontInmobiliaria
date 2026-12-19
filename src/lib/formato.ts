@@ -69,6 +69,11 @@ export function plural(cantidad: number, singular: string, plural: string): stri
 
 // Misma regla que el backend: celular chileno guardado como +569XXXXXXXX.
 export const CELULAR_VALIDO = /^\+569\d{8}$/;
+export const MENSAJE_CELULAR = 'Ingresa un celular chileno válido, ej.: +56 9 1234 5678';
+
+// Misma regla que el backend (ContrasenaSegura), para el atributo pattern de los campos de contraseña.
+export const PATRON_CONTRASENA = '(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,}';
+export const REGLA_CONTRASENA = 'Mínimo 10 caracteres, con mayúscula, minúscula y número.';
 export function normalizarCelular(valor: string): string {
     const digitos = valor.replace(/\D/g, '');
     if (/^569\d{8}$/.test(digitos)) return '+' + digitos;

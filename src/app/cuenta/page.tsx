@@ -8,6 +8,7 @@ import { obtenerUrlSubida, subirArchivo } from "@/services/s3.service";
 import { actualizarMiPerfil, cambiarMiContrasena, getMiPerfil, Usuario } from "@/services/usuario.service";
 import { NOMBRE_ROL } from "@/lib/roles";
 import { mensajeError } from "@/lib/errores";
+import { PATRON_CONTRASENA, REGLA_CONTRASENA } from "@/lib/formato";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
@@ -211,13 +212,14 @@ function SeccionContrasena(){
                 </label>
                 <label className="flex flex-col gap-1 text-sm font-medium">
                     Contraseña nueva
-                    <input required type="password" autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)} className={CAMPO_PANEL} />
+                    <input required type="password" autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)}
+                        pattern={PATRON_CONTRASENA} title={REGLA_CONTRASENA} className={CAMPO_PANEL} />
                 </label>
                 <label className="flex flex-col gap-1 text-sm font-medium">
                     Repite la contraseña nueva
                     <input required type="password" autoComplete="new-password" value={repetida} onChange={(e) => setRepetida(e.target.value)} className={CAMPO_PANEL} />
                 </label>
-                <p className="text-xs text-gray-500">Mínimo 10 caracteres, con mayúscula, minúscula y número.</p>
+                <p className="text-xs text-gray-500">{REGLA_CONTRASENA}</p>
                 <TextoAviso aviso={aviso} />
                 <button type="submit" disabled={guardando} className={`${ESTILO_BOTON} self-start`}>
                     <TextoBoton ocupado={guardando} texto="Cambiar contraseña" textoOcupado="Guardando…" />

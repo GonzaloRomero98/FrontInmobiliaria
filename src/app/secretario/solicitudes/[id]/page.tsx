@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 import { avisar, confirmar } from "@/components/Dialogos";
 import { usePanel } from "@/components/panel/PanelLayout";
-import { enlaceWhatsApp, formatearCLP, formatearFechaHora, formatearNumero, formatearPrecio, normalizarRut, rutValido } from "@/lib/formato";
+import { CELULAR_VALIDO, enlaceWhatsApp, formatearCLP, formatearFechaHora, formatearNumero, formatearPrecio, MENSAJE_CELULAR, normalizarCelular, normalizarRut, rutValido } from "@/lib/formato";
 import { ETIQUETA_ESTADO_LOCAL } from "@/types/proyecto";
 import { cambiarEstadoReserva, crearReserva, devolverReserva, modeloDelConflicto } from "@/services/reserva.service";
 import { cambiarEstadoArriendo, obtenerPlano } from "@/services/unidad.service";
@@ -199,7 +199,11 @@ export default function FichaCliente() {
                             {CAMPOS_CONTACTO.map(([campo, etiqueta, tipo], i) => (
                                 <label key={campo} className="flex flex-col gap-1 text-sm">
                                     {etiqueta}
-                                    <input type={tipo} value={datos[campo]} onChange={(e) => setDatos({ ...datos, [campo]: e.target.value })}
+                                    <input type={tipo} value={datos[campo]} onChange={(e) => {
+                                        // El navegador bloquea el envío y marca el campo, igual que con required.
+                                        if (campo === 'celular') e.target.setCustomValidity(CELULAR_VALIDO.test(normalizarCelular(e.target.value)) ? '' : MENSAJE_CELULAR);
+                                        setDatos({ ...datos, [campo]: e.target.value });
+                                    }}
                                         required maxLength={200} autoFocus={i === 0} className={CAMPO_PANEL} />
                                 </label>
                             ))}
