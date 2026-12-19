@@ -58,6 +58,13 @@ body {
   color: var(--foreground);
 }
 
+/* Campo con error: aria-invalid lo pone el formulario; :user-invalid, el navegador cuando ya se tocó el campo.
+   Fuera de @layer base, o la clase border-borde-campo le gana. */
+:is(input, select, textarea)[aria-invalid="true"],
+:is(input, select, textarea):user-invalid {
+  border-color: var(--color-red-700);
+}
+
 /* Entradas. @starting-style da el punto de partida al aparecer el elemento, sin JavaScript.
    Las salidas no se animan: React quita el elemento al cerrarse. */
 

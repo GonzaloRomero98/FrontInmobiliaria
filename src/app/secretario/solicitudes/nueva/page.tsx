@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { getModeloCasa } from "@/services/modeloCasa.service";
 import { getLocales, LocalPanel } from "@/services/proyecto.service";
-import { formatearNumero, formatearPrecio } from "@/lib/formato";
+import { CELULAR_VALIDO, formatearNumero, formatearPrecio, MENSAJE_CELULAR, normalizarCelular } from "@/lib/formato";
 import { crearSolicitudPanel } from "@/services/solicitud.service";
 import { ModeloCasa } from "@/types/modeloCasa";
 import { CrearSolicitudPanelInput, ETIQUETA_ORIGEN } from "@/types/solicitud";
 import { mensajeError } from "@/lib/errores";
-import SelectorVisita from "@/components/SelectorVisita";
+import SelectorVisita, { visitaCompleta } from "@/components/SelectorVisita";
 import TextoBoton from "@/components/TextoBoton";
 import { PANEL_PAGINA, SUPERFICIE, PANEL_PRIMARIO, NORMAL, CAMPO_PANEL, PRESION } from "@/lib/estilos";
 
@@ -32,6 +32,9 @@ export default function NuevaSolicitud() {
     const [visita, setVisita] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [guardando, setGuardando] = useState(false);
+    // El celular se marca en rojo recién después del primer intento de guardar.
+    const [intentado, setIntentado] = useState(false);
+    const celularMalo = intentado && !CELULAR_VALIDO.test(normalizarCelular(datos.celular));
 
     useEffect(() => {
         getModeloCasa().then(setModelos).catch(() => setError('No se pudieron cargar los modelos'));
@@ -51,6 +54,15 @@ export default function NuevaSolicitud() {
 
     async function enviar(e: FormEvent) {
         e.preventDefault();
+        setIntentado(true);
+        if (!CELULAR_VALIDO.test(normalizarCelular(datos.celular))) {
+            setError(MENSAJE_CELULAR);
+            return;
+        }
+        if (conSala && visita !== null && !visitaCompleta(visita)) {
+            setError('Elige el día y la hora de la visita, o desmarca la casilla.');
+            return;
+        }
         setGuardando(true);
         setError(null);
         try {
@@ -115,7 +127,7 @@ export default function NuevaSolicitud() {
                     <label className="flex flex-col gap-1 text-sm font-medium">Correo<input type="email" {...campo('correo')} required className={entrada} /></label>
                     <label className="flex flex-col gap-1 text-sm font-medium">
                         Celular
-                        <input type="tel" {...campo('celular')} required placeholder="+56 9 1234 5678" className={entrada} />
+                        <input type="tel" {...campo('celular')} required placeholder="+56 9 1234 5678" aria-invalid={celularMalo || undefined} className={entrada} />
                     </label>
                 </div>
 

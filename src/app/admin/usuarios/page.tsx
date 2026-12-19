@@ -4,6 +4,7 @@ import { actualizarUsuario, crearUsuario, getUsuarios, Usuario } from "@/service
 import { NOMBRE_ROL } from "@/lib/roles";
 import { FormEvent, useEffect, useState } from "react";
 import { mensajeError } from "@/lib/errores";
+import { PATRON_CONTRASENA, REGLA_CONTRASENA } from "@/lib/formato";
 import { confirmar } from "@/components/Dialogos";
 import { CargandoLista } from "@/components/panel/Tablero";
 import { COMPACTO, NORMAL, PANEL_EXITO, PANEL_PAGINA, PANEL_PELIGRO, PANEL_PRIMARIO, PANEL_SECUNDARIO, PILDORA, SUPERFICIE, TONO, CAMPO_PANEL } from "@/lib/estilos";
@@ -94,8 +95,8 @@ export default function Usuarios() {
                 <label className={ETIQUETA}>
                     Contraseña inicial
                     <input required type="password" autoComplete="new-password" value={nuevo.contrasena} onChange={(e) => setNuevo({ ...nuevo, contrasena: e.target.value })}
-                        aria-describedby="regla-contrasena" className={ENTRADA} />
-                    <span id="regla-contrasena" className="text-xs font-normal text-gray-600">Mínimo 10 caracteres, con mayúscula, minúscula y número.</span>
+                        pattern={PATRON_CONTRASENA} title={REGLA_CONTRASENA} aria-describedby="regla-contrasena" className={ENTRADA} />
+                    <span id="regla-contrasena" className="text-xs font-normal text-gray-600">{REGLA_CONTRASENA}</span>
                 </label>
                 <label className={ETIQUETA}>
                     Rol
@@ -144,7 +145,8 @@ export default function Usuarios() {
                                 <label className={`${ETIQUETA} flex-1 min-w-56`}>
                                     Contraseña nueva para {usuario.correo}
                                     <input required type="password" autoComplete="new-password" value={contrasenaNueva} onChange={(e) => setContrasenaNueva(e.target.value)}
-                                        className={ENTRADA} />
+                                        pattern={PATRON_CONTRASENA} title={REGLA_CONTRASENA} aria-describedby={`regla-${usuario.id}`} className={ENTRADA} />
+                                    <span id={`regla-${usuario.id}`} className="text-xs font-normal text-gray-600">{REGLA_CONTRASENA}</span>
                                 </label>
                                 <button type="submit" className={`${PANEL_PRIMARIO} ${NORMAL}`}>Guardar</button>
                             </form>

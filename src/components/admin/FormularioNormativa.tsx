@@ -105,19 +105,19 @@ export default function FormularioNormativa({ idProyecto, normativa }: { idProye
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                     <label htmlFor="normativa-instrumento" className="text-sm">Instrumento</label>
-                    <input id="normativa-instrumento" {...register('instrumento')} placeholder="Plan Regulador Comunal de Talca (2019)" className={campo} />
+                    <input id="normativa-instrumento" {...register('instrumento')} aria-invalid={!!errors.instrumento || undefined} placeholder="Plan Regulador Comunal de Talca (2019)" className={campo} />
                     {error('instrumento')}
                 </div>
                 <div>
                     <label htmlFor="normativa-zona" className="text-sm">Zona</label>
-                    <input id="normativa-zona" {...register('zona')} placeholder="ZH-2" className={campo} />
+                    <input id="normativa-zona" {...register('zona')} aria-invalid={!!errors.zona || undefined} placeholder="ZH-2" className={campo} />
                     {error('zona')}
                 </div>
             </div>
 
             <div>
                 <label htmlFor="normativa-usosPermitidos" className="text-sm">Usos permitidos</label>
-                <textarea id="normativa-usosPermitidos" {...register('usosPermitidos')} rows={3} className={campo}
+                <textarea id="normativa-usosPermitidos" {...register('usosPermitidos')} aria-invalid={!!errors.usosPermitidos || undefined} rows={3} className={campo}
                     placeholder="Residencial; equipamiento de comercio y servicios de escala menor. Prohibido industria y bodegaje." />
                 {error('usosPermitidos')}
             </div>
@@ -125,27 +125,27 @@ export default function FormularioNormativa({ idProyecto, normativa }: { idProye
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                     <label htmlFor="normativa-alturaMaximaPisos" className="text-sm">Altura máx. (pisos)</label>
-                    <input id="normativa-alturaMaximaPisos" {...register('alturaMaximaPisos')} inputMode="numeric" className={campo} />
+                    <input id="normativa-alturaMaximaPisos" {...register('alturaMaximaPisos')} aria-invalid={!!errors.alturaMaximaPisos || undefined} inputMode="numeric" className={campo} />
                     {error('alturaMaximaPisos')}
                 </div>
                 <div>
                     <label htmlFor="normativa-alturaMaximaMetros" className="text-sm">Altura máx. (metros)</label>
-                    <input id="normativa-alturaMaximaMetros" {...register('alturaMaximaMetros')} inputMode="decimal" className={campo} />
+                    <input id="normativa-alturaMaximaMetros" {...register('alturaMaximaMetros')} aria-invalid={!!errors.alturaMaximaMetros || undefined} inputMode="decimal" className={campo} />
                     {error('alturaMaximaMetros')}
                 </div>
                 <div>
                     <label htmlFor="normativa-densidadMaxima" className="text-sm">Densidad máx. (hab/ha)</label>
-                    <input id="normativa-densidadMaxima" {...register('densidadMaxima')} inputMode="numeric" className={campo} />
+                    <input id="normativa-densidadMaxima" {...register('densidadMaxima')} aria-invalid={!!errors.densidadMaxima || undefined} inputMode="numeric" className={campo} />
                     {error('densidadMaxima')}
                 </div>
                 <div>
                     <label htmlFor="normativa-coefConstructibilidad" className="text-sm">Coef. constructibilidad</label>
-                    <input id="normativa-coefConstructibilidad" {...register('coefConstructibilidad')} inputMode="decimal" placeholder="1.6" className={campo} />
+                    <input id="normativa-coefConstructibilidad" {...register('coefConstructibilidad')} aria-invalid={!!errors.coefConstructibilidad || undefined} inputMode="decimal" placeholder="1.6" className={campo} />
                     {error('coefConstructibilidad')}
                 </div>
                 <div>
                     <label htmlFor="normativa-ocupacionSueloPorcentaje" className="text-sm">Ocupación de suelo (%)</label>
-                    <input id="normativa-ocupacionSueloPorcentaje" {...register('ocupacionSueloPorcentaje')} inputMode="numeric" placeholder="60" className={campo} />
+                    <input id="normativa-ocupacionSueloPorcentaje" {...register('ocupacionSueloPorcentaje')} aria-invalid={!!errors.ocupacionSueloPorcentaje || undefined} inputMode="numeric" placeholder="60" className={campo} />
                     {error('ocupacionSueloPorcentaje')}
                 </div>
             </div>
@@ -165,19 +165,19 @@ export default function FormularioNormativa({ idProyecto, normativa }: { idProye
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                     <label htmlFor="normativa-urlOrdenanza" className="text-sm">URL de la ordenanza oficial</label>
-                    <input id="normativa-urlOrdenanza" {...register('urlOrdenanza')} placeholder="https://..." className={campo} />
+                    <input id="normativa-urlOrdenanza" {...register('urlOrdenanza')} aria-invalid={!!errors.urlOrdenanza || undefined} placeholder="https://..." className={campo} />
                     {error('urlOrdenanza')}
                 </div>
                 <div>
                     <label htmlFor="normativa-fechaConsulta" className="text-sm">Fecha de consulta</label>
-                    <input type="date" id="normativa-fechaConsulta" {...register('fechaConsulta')} className={campo} />
+                    <input type="date" id="normativa-fechaConsulta" {...register('fechaConsulta')} aria-invalid={!!errors.fechaConsulta || undefined} className={campo} />
                     {error('fechaConsulta')}
                 </div>
             </div>
 
             <div>
                 <label htmlFor="normativa-observaciones" className="text-sm">Observaciones (opcional)</label>
-                <textarea id="normativa-observaciones" {...register('observaciones')} rows={2} className={campo} placeholder="Ej.: modificación del PRC en trámite" />
+                <textarea id="normativa-observaciones" {...register('observaciones')} aria-invalid={!!errors.observaciones || undefined} rows={2} className={campo} placeholder="Ej.: modificación del PRC en trámite" />
                 {error('observaciones')}
             </div>
 

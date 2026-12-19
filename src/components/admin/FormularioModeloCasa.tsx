@@ -27,14 +27,18 @@ const esquemaBase = z.object({
     id_proyecto: z.string().min(1, 'Selecciona el proyecto'),
     nombreModelo: z.string().trim().min(1, 'El nombre es obligatorio').max(150),
     tipoOperacion: z.enum(['VENTA', 'ARRIENDO']),
-    dormitorios: z.string().min(1, 'Campo obligatorio'),
-    banos: z.string().min(1,'Campo obligatorio'),
-    estacionamiento: z.string().min(1, 'Campo obligatorio'),
+    // Mismas reglas que CrearModeloCasaDto: cantidades enteras y medidas o precio mayores que 0.
+    dormitorios: z.string().min(1, 'Campo obligatorio').regex(/^\d{1,2}$/, 'Número entero, 0 o más'),
+    banos: z.string().min(1,'Campo obligatorio').regex(/^[1-9]\d?$/, 'Número entero, 1 o más'),
+    estacionamiento: z.string().min(1, 'Campo obligatorio').regex(/^\d{1,2}$/, 'Número entero, 0 o más'),
     mascotas: z.boolean(),
-    superficieConstruida: z.string().min(1, 'Campo obligatorio'),
+    superficieConstruida: z.string().min(1, 'Campo obligatorio').regex(/^\d+(\.\d{1,2})?$/, 'Número con hasta 2 decimales')
+        .refine((v) => Number(v) > 0, 'Debe ser mayor que 0'),
     tipoVivienda: z.enum(['CASA', 'DEPARTAMENTO']),
-    superficieTerreno: z.string().optional(),
-    precio: z.string().min(1, 'Campo obligatorio'),
+    superficieTerreno: z.string().regex(/^$|^\d+(\.\d{1,2})?$/, 'Número con hasta 2 decimales')
+        .refine((v) => v === '' || Number(v) > 0, 'Debe ser mayor que 0').optional(),
+    precio: z.string().min(1, 'Campo obligatorio').regex(/^\d+(\.\d{1,4})?$/, 'Número con hasta 4 decimales')
+        .refine((v) => Number(v) > 0, 'Debe ser mayor que 0'),
     moneda: z.enum(['UF','CLP']),
     gastosComunes: z.string().regex(/^\d*$/, 'Monto en pesos, sin puntos ni decimales').optional(),
     subsidios: z.array(z.enum(['DS1', 'DS19'])),

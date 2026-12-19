@@ -146,7 +146,7 @@ export default function NuevoProyecto() {
                 <div>
                     <label className="flex flex-col gap-1 text-sm">
                         Nombre del proyecto
-                        <input {...register('nombre')} className={`${CAMPO_PANEL} w-full`} />
+                        <input {...register('nombre')} aria-invalid={!!errors.nombre || undefined} className={`${CAMPO_PANEL} w-full`} />
                     </label>
                     {errors.nombre && <p role="alert" className="text-red-700 text-sm mt-1">{errors.nombre.message}</p>}
                 </div>
@@ -155,7 +155,7 @@ export default function NuevoProyecto() {
                     <div>
                         <label className="flex flex-col gap-1 text-sm">
                             Región
-                            <select {...register('id_region')} className={`${CAMPO_PANEL} w-full`}>
+                            <select {...register('id_region')} aria-invalid={!!errors.id_region || undefined} className={`${CAMPO_PANEL} w-full`}>
                                 <option value="">Selecciona una región</option>
                                 {regiones.map((r) => (
                                     <option key={r.id} value={r.id}>{r.nombre}</option>
@@ -169,7 +169,7 @@ export default function NuevoProyecto() {
                         <label className="flex flex-col gap-1 text-sm">
                             Comuna
                             <select
-                                {...register('id_ciudad')}
+                                {...register('id_ciudad')} aria-invalid={!!errors.id_ciudad || undefined}
                                 className={`${CAMPO_PANEL} w-full`}
                                 disabled={!idRegionSeleccionada}
                             >
