@@ -65,6 +65,47 @@ body {
   border-color: var(--color-red-700);
 }
 
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    color: var(--color-gray-500);
+    transition: rotate 150ms var(--curva-salida);
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  ::picker(select) {
+    margin-block: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-lg);
+    background: white;
+    box-shadow: var(--shadow-lg);
+  }
+  option {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-md);
+    color: var(--color-gray-900);
+  }
+  option:is(:hover, :focus-visible) {
+    background: var(--color-acento-suave);
+    outline: none;
+  }
+  option:checked {
+    font-weight: 600;
+    color: var(--color-acento-oscuro);
+  }
+  option::checkmark {
+    color: var(--color-acento);
+  }
+  option:disabled {
+    color: var(--color-gray-400);
+  }
+}
+
 /* Entradas. @starting-style da el punto de partida al aparecer el elemento, sin JavaScript.
    Las salidas no se animan: React quita el elemento al cerrarse. */
 
