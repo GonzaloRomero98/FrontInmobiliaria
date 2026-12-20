@@ -114,12 +114,12 @@ export default function FormularioSalaVentas({ proyecto, onGuardado }: { proyect
                             {tramo ? (
                                 <>
                                     <select aria-label={`${nombre}: abre`} value={tramo[0]} onChange={(e) => cambiarDia(dia, [e.target.value, tramo[1]])}
-                                        className="border border-borde-campo rounded-lg px-2 py-1.5">
+                                        className="border border-borde-campo rounded-lg bg-white px-2 py-1.5 text-base">
                                         {HORAS.map((h) => <option key={h}>{h}</option>)}
                                     </select>
                                     a
                                     <select aria-label={`${nombre}: cierra`} value={tramo[1]} onChange={(e) => cambiarDia(dia, [tramo[0], e.target.value])}
-                                        className="border border-borde-campo rounded-lg px-2 py-1.5">
+                                        className="border border-borde-campo rounded-lg bg-white px-2 py-1.5 text-base">
                                         {HORAS.map((h) => <option key={h}>{h}</option>)}
                                     </select>
                                 </>
